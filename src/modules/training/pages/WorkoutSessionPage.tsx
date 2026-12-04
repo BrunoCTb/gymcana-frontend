@@ -41,6 +41,16 @@ type SessionState = {
 
 const STORAGE_KEY = 'gymcana-active-workout'
 
+function getSetTypeLabel(type: WorkoutSet['type']) {
+  const labels = {
+    warmup: 'Aquecimento',
+    preparation: 'Preparação',
+    working: 'Trabalho',
+    custom: 'Personalizada',
+  }
+
+  return labels[type]
+}
 
 function createInitialSession(): SessionState {
   const routineId = getSelectedRoutineId()
@@ -61,6 +71,7 @@ function createInitialSession(): SessionState {
       sets: Array.from({ length: exercise.sets }, (_, setIndex) => ({
         id: setIndex + 1,
         type: exercise.setTypes?.[setIndex] ?? 'working',
+        typeLabel: exercise.setTypeLabels?.[setIndex] ?? '',
         reps: 0,
         weight: exercise.referenceWeight ?? 0,
         notes: '',
@@ -108,6 +119,7 @@ function loadSession(): SessionState {
                 ...set,
                 id: set.id ?? index + 1,
                 type: set.type ?? matchingExercise?.setTypes?.[index] ?? 'working',
+                typeLabel: set.typeLabel ?? matchingExercise?.setTypeLabels?.[index] ?? '',
                 reps: set.reps ?? 0,
                 weight: set.weight ?? 0,
                 notes: set.notes ?? '',
@@ -422,6 +434,11 @@ function WorkoutSessionPage() {
 
           {currentSet ? (
             <>
+              <div className={styles.setTypeInfo}>
+                <strong>
+                  {currentSet.typeLabel || getSetTypeLabel(currentSet.type)}
+                </strong>
+              </div>
               <strong className={styles.repTarget}>
                 {currentExercise.targetReps || 'Livre'}
               </strong>
