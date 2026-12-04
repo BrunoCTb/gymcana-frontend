@@ -10,6 +10,7 @@ import RoutineEditorPage from '../../modules/training/pages/RoutineEditorPage'
 import ExerciseHistoryPage from '../../modules/progress/pages/ExerciseHistoryPage'
 import WorkoutHistoryPage from '../../modules/progress/pages/WorkoutHistoryPage'
 import ExerciseHistoryDetailPage from '../../modules/progress/pages/ExerciseHistoryDetailPage'
+import FoodLibraryPage from '../../modules/nutrition/pages/FoodLibraryPage'
 
 function AppRouter() {
   return (
@@ -51,6 +52,10 @@ function AppRouter() {
           <Route
             path="/progress/exercises/:exerciseId"
             element={<ExerciseHistoryDetailPage />}
+          />
+          <Route 
+            path="/nutrition/foods" 
+            element={<FoodLibraryPage />} 
           />
         </Route>
         <Route path="*" element={<NotFoundPage />} />

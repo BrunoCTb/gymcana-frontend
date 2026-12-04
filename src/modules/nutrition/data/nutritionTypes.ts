@@ -1,0 +1,64 @@
+
+export type FoodUnit = 'g' | 'ml' | 'un'
+
+export type FoodSource =
+	| 'manual'
+	| 'external'
+	| 'generic'
+
+export type FoodNutrients = {
+	calories: number
+	protein: number
+	carbohydrates: number
+	fats: number
+	fiber?: number
+}
+
+export type Food = {
+	id: string
+	name: string
+	brand?: string
+	category?: string
+	// Quantidade à qual os valores nutricionais correspondem
+	referenceAmount: number
+	referenceUnit: FoodUnit
+	nutrients: FoodNutrients
+
+	source: FoodSource
+	createdAt: string
+	updatedAt: string
+}
+
+export type MealFood = {
+	id: string
+	foodId: string
+
+	// Cópia dos dados do alimento no momento do registro
+	foodName: string
+	brand?: string
+	referenceAmount: number
+	referenceUnit: FoodUnit
+	nutrients: FoodNutrients
+
+	// Quantidade efetivamente consumida
+	quantity: number
+}
+
+export type Meal = {
+	id: string
+	name: string
+	time?: string
+	foods: MealFood[]
+}
+
+export type DailyNutrition = {
+	date: string
+	meals: Meal[]
+}
+
+export type NutritionGoals = {
+	calories: number
+	protein: number
+	carbohydrates: number
+	fats: number
+}
