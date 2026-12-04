@@ -4,15 +4,38 @@ import type {
   Meal,
   NutritionGoals,
 } from './nutritionTypes'
+import { initialFoods } from './nutritionInitialFoods'
 
 const FOOD_KEY = 'gymcana-foods'
 const DAILY_KEY = 'gymcana-daily-nutrition'
 const GOALS_KEY = 'gymcana-nutrition-goals'
+const FOOD_SEED_KEY = 'gymcana-foods-seed-v1'
 
 // Alimentos
 
 export function getFoods(): Food[] {
-  return JSON.parse(localStorage.getItem(FOOD_KEY) ?? '[]')
+  const savedFoods: Food[] = JSON.parse(
+    localStorage.getItem(FOOD_KEY) ?? '[]',
+  )
+
+  const seedInitialized = localStorage.getItem(FOOD_SEED_KEY)
+
+  if (seedInitialized) {
+    return savedFoods
+  }
+
+  const existingIds = new Set(savedFoods.map((food) => food.id))
+
+  const newFoods = initialFoods.filter(
+    (food) => !existingIds.has(food.id),
+  )
+
+  const updatedFoods = [...savedFoods, ...newFoods]
+
+  saveFoods(updatedFoods)
+  localStorage.setItem(FOOD_SEED_KEY, 'true')
+
+  return updatedFoods
 }
 
 export function saveFoods(foods: Food[]) {

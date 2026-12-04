@@ -103,7 +103,7 @@ function FoodLibraryPage() {
         fats: Number(form.fats) || 0,
         fiber: form.fiber === '' ? undefined : Number(form.fiber),
       },
-      source: 'manual',
+      source: editingFood?.source ?? 'manual',
       createdAt: editingFood?.createdAt ?? now,
       updatedAt: now,
     }
