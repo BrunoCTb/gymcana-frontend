@@ -1,75 +1,171 @@
-# React + TypeScript + Vite
+# Gymcana
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicação fitness multifuncional desenvolvida para reunir treinamento, nutrição e acompanhamento de progresso em uma única plataforma.
 
-Currently, two official plugins are available:
+O **Gymcana** é um projeto pessoal e de portfólio que busca oferecer uma experiência moderna, organizada e intuitiva para o gerenciamento da rotina fitness, com foco em usabilidade e adaptação a dispositivos móveis.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Atualmente, o projeto está em desenvolvimento e conta com uma implementação inicial do frontend. A integração com backend está prevista para etapas futuras.
 
-## React Compiler
+## Funcionalidades
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Treinamento
+- Criação, edição e gerenciamento de rotinas de treino.
+- Biblioteca de exercícios.
+- Registro de séries, repetições e cargas.
+- Modo de execução de treino.
+- Histórico de sessões realizadas.
+- Acompanhamento do desempenho nos exercícios.
 
-## Expanding the ESLint configuration
+### Nutrição
+- Acompanhamento de ingestão calórica.
+- Organização de refeições.
+- Biblioteca de alimentos.
+- Cadastro e gerenciamento de alimentos.
+- Cálculos nutricionais.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+### Progresso
+- Histórico de treinos realizados.
+- Histórico individual de exercícios.
+- Visualização do desempenho ao longo do tempo.
+- Acompanhamento da evolução nos treinamentos.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+> As funcionalidades estão em desenvolvimento e podem sofrer alterações durante a evolução do projeto.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Tecnologias
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+O projeto utiliza as seguintes tecnologias:
 
+| Tecnologia | Utilização |
+|---|---|
+| React | Construção da interface |
+| TypeScript | Tipagem estática |
+| Vite | Ambiente de desenvolvimento e build |
+| React Router | Navegação entre páginas |
+| CSS Modules | Estilização modular |
+| Recharts | Visualização de dados e gráficos |
+| Lucide React | Biblioteca de ícones |
+| localStorage | Persistência local de dados |
+
+## Estrutura do projeto
+
+A aplicação utiliza uma organização modular, separando as funcionalidades por domínio.
+
+```text
+src/
+├── app/
+│   ├── layouts/
+│   └── router/
+│
+├── components/
+│   ├── navigation/
+│   └── ui/
+│
+├── modules/
+│   ├── home/
+│   ├── nutrition/
+│   │   ├── data/
+│   │   └── pages/
+│   │
+│   ├── progress/
+│   │   └── pages/
+│   │
+│   └── training/
+│       ├── data/
+│       └── pages/
+│
+├── styles/
+│
+└── main.tsx
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+- **app:** configuração geral da aplicação, layouts e rotas.
+- **components:** componentes reutilizáveis da interface.
+- **modules:** funcionalidades organizadas por domínio.
+- **styles:** estilos globais e variáveis da aplicação.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Pré-requisitos
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Antes de começar, você precisará ter instalado:
 
+- [Node.js](https://nodejs.org/) (versão 22.12 ou superior).
+- npm (incluído na instalação do Node.js).
+- Git.
+
+Para verificar as instalações:
+
+```bash
+node -v
+npm -v
+git --version
 ```
+
+## Instalação e execução
+
+### 1. Clonar o repositório
+
+```bash
+git clone <URL_DO_REPOSITORIO>
+```
+
+### 2. Acessar a pasta do projeto
+
+```bash
+cd gymcana-frontend
+```
+
+### 3. Instalar as dependências
+
+```bash
+npm ci
+```
+
+O comando utiliza o `package-lock.json` para instalar as versões de dependências registradas no projeto, proporcionando uma instalação reproduzível.
+
+### 4. Iniciar o ambiente de desenvolvimento
+
+```bash
+npm run dev
+```
+
+Após iniciar, o Vite disponibilizará um endereço local, normalmente:
+
+```text
+http://localhost:5173
+```
+
+Acesse o endereço no navegador para visualizar a aplicação.
+
+## Scripts disponíveis
+
+| Comando | Descrição |
+|---|---|
+| `npm run dev` | Inicia o ambiente de desenvolvimento. |
+| `npm run build` | Verifica os tipos TypeScript e gera a versão de produção. |
+| `npm run lint` | Executa a análise estática do código com ESLint. |
+| `npm run preview` | Executa uma prévia local da versão de produção. |
+
+## Persistência de dados
+
+Atualmente, o projeto utiliza `localStorage` para armazenar informações diretamente no navegador.
+
+Isso permite manter dados entre sessões sem a necessidade de um servidor ou banco de dados.
+
+Como consequência, os dados ficam associados ao navegador e dispositivo utilizados, não existindo sincronização entre diferentes dispositivos.
+
+## Próximas etapas
+
+O desenvolvimento do Gymcana prevê a expansão das funcionalidades existentes e a implementação de uma estrutura backend.
+
+Entre os objetivos futuros estão:
+
+- Implementação de backend com Java 21 e Spring Boot.
+- Integração com banco de dados MySQL.
+- Autenticação e gerenciamento de usuários.
+- Persistência centralizada e sincronização de dados.
+- Expansão dos recursos de treinamento, nutrição e acompanhamento de progresso.
+
+## Status do projeto
+
+<text>Em desenvolvimento.</text>
+
+O Gymcana está sendo desenvolvido gradualmente, com prioridade para a construção e organização do frontend antes da integração com o backend.
