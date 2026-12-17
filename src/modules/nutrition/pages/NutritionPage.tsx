@@ -1,70 +1,77 @@
 
 import { useState } from 'react'
+import { Link } from 'react-router'
 import Card from '../../../components/ui/Card'
 import SectionHeader from '../../../components/ui/SectionHeader'
+import {
+  getDailyNutrition,
+  getNutritionGoals,
+} from '../data/nutritionStorage'
+import {
+  calculateDailyNutrition,
+  calculateNutritionProgress,
+} from '../data/nutritionCalculations'
+import type { DailyNutrition } from '../data/nutritionTypes'
 import styles from './NutritionPage.module.css'
 
-const meals = [
-  {
-    name: 'Café da manhã',
-    time: '11:00',
-    calories: 420,
-    foods: [
-      { name: 'Ovos inteiros', quantity: '2 unidades', calories: 140 },
-      { name: 'Banana', quantity: '100 g', calories: 89 },
-      { name: 'Aveia', quantity: '40 g', calories: 156 },
-      { name: 'Leite integral', quantity: '100 ml', calories: 61 },
-    ],
-  },
-  {
-    name: 'Almoço',
-    time: '15:00',
-    calories: 650,
-    foods: [
-      { name: 'Peito de frango', quantity: '200 g', calories: 330 },
-      { name: 'Arroz cozido', quantity: '250 g', calories: 320 },
-    ],
-  },
-  {
-    name: 'Lanche',
-    time: '18:00',
-    calories: 310,
-    foods: [
-      { name: 'Whey protein', quantity: '1 dose', calories: 130 },
-      { name: 'Banana', quantity: '2 unidades', calories: 180 },
-    ],
-  },
-  {
-    name: 'Jantar',
-    time: '21:00',
-    calories: 300,
-    foods: [
-      { name: 'Peito de frango', quantity: '150 g', calories: 248 },
-      { name: 'Arroz cozido', quantity: '40 g', calories: 52 },
-    ],
-  },
-]
+function getLocalDate(date: Date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
 
-const weekdays = [
-  { day: 'SEG', date: '16' },
-  { day: 'TER', date: '17' },
-  { day: 'QUA', date: '18' },
-  { day: 'QUI', date: '19' },
-  { day: 'SEX', date: '20' },
-  { day: 'SÁB', date: '21' },
-  { day: 'DOM', date: '22' },
-]
+  return `${year}-${month}-${day}`
+}
+
+function getWeekDays() {
+  const today = new Date()
+  const monday = new Date(today)
+
+  const dayOfWeek = today.getDay()
+  const difference = dayOfWeek === 0 ? -6 : 1 - dayOfWeek
+
+  monday.setDate(today.getDate() + difference)
+
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(monday)
+    date.setDate(monday.getDate() + index)
+
+    return {
+      date: getLocalDate(date),
+      day: date.toLocaleDateString('pt-BR', { weekday: 'short' })
+        .replace('.', '')
+        .toUpperCase(),
+      number: date.getDate(),
+    }
+  })
+}
 
 function NutritionPage() {
-  const [selectedDay, setSelectedDay] = useState('17')
-  const [expandedMeals, setExpandedMeals] = useState<string[]>(['Café da manhã'])
+  const [selectedDate, setSelectedDate] = useState(() =>
+    getLocalDate(new Date()),
+  )
 
-  function toggleMeal(name: string) {
-    setExpandedMeals((current) =>
-      current.includes(name)
-        ? current.filter((meal) => meal !== name)
-        : [...current, name],
-    )
+  const [dailyNutrition, setDailyNutrition] = useState<DailyNutrition>(() =>
+    getDailyNutrition(getLocalDate(new Date())),
+  )
+
+  const goals = getNutritionGoals()
+  const consumed = calculateDailyNutrition(dailyNutrition)
+  const progress = calculateNutritionProgress(consumed, goals)
+
+  const weekdays = getWeekDays()
+
+  function selectDay(date: string) {
+    setSelectedDate(date)
+    setDailyNutrition(getDailyNutrition(date))
+  }
+
+
+  function formatNumber(value: number) {
+    return Math.round(value).toLocaleString('pt-BR')
+  }
+
+  function formatMacro(value: number) {
+    return `${value.toFixed(1).replace('.', ',')} g`
   }
 
   return (
@@ -75,6 +82,10 @@ function NutritionPage() {
           <h1>Nutrição</h1>
           <p>Organize sua alimentação e acompanhe suas metas.</p>
         </div>
+
+        <Link to="/nutrition/foods" className={styles.libraryLink}>
+          Biblioteca de alimentos
+        </Link>
       </section>
 
       <section className={styles.section}>
@@ -84,46 +95,68 @@ function NutritionPage() {
           <div className={styles.calorieHeader}>
             <div>
               <span className={styles.cardLabel}>CALORIAS CONSUMIDAS</span>
-              <strong className={styles.calorieValue}>1.680</strong>
-              <span className={styles.calorieGoal}>de 2.600 kcal</span>
+              <strong className={styles.calorieValue}>
+                {formatNumber(consumed.calories)}
+              </strong>
+              <span className={styles.calorieGoal}>
+                de {formatNumber(goals.calories)} kcal
+              </span>
             </div>
 
-            <span className={styles.percentage}>65%</span>
+            <span className={styles.percentage}>
+              {Math.round(progress.percentages.calories)}%
+            </span>
           </div>
 
           <div className={styles.progressTrack}>
-            <div className={styles.progressFill} style={{ width: '65%' }} />
+            <div
+              className={styles.progressFill}
+              style={{
+                width: `${Math.min(progress.percentages.calories, 100)}%`,
+              }}
+            />
           </div>
 
-          <span className={styles.remaining}>920 kcal restantes</span>
+          <span className={styles.remaining}>
+            {progress.remaining.calories >= 0
+              ? `${formatNumber(progress.remaining.calories)} kcal restantes`
+              : `${formatNumber(Math.abs(progress.remaining.calories))} kcal acima da meta`}
+          </span>
 
           <div className={styles.macros}>
-            <div>
-              <span className={styles.macroName}>Proteínas</span>
-              <strong>112 g</strong>
-              <span>150 g</span>
-              <div className={styles.macroTrack}>
-                <div style={{ width: '75%' }} />
+            {[
+              {
+                name: 'Proteínas',
+                consumed: consumed.protein,
+                goal: goals.protein,
+                percentage: progress.percentages.protein,
+              },
+              {
+                name: 'Carboidratos',
+                consumed: consumed.carbohydrates,
+                goal: goals.carbohydrates,
+                percentage: progress.percentages.carbohydrates,
+              },
+              {
+                name: 'Gorduras',
+                consumed: consumed.fats,
+                goal: goals.fats,
+                percentage: progress.percentages.fats,
+              },
+            ].map((macro) => (
+              <div key={macro.name}>
+                <span className={styles.macroName}>{macro.name}</span>
+                <strong>{formatMacro(macro.consumed)}</strong>
+                <span>{formatMacro(macro.goal)}</span>
+                <div className={styles.macroTrack}>
+                  <div
+                    style={{
+                      width: `${Math.min(macro.percentage, 100)}%`,
+                    }}
+                  />
+                </div>
               </div>
-            </div>
-
-            <div>
-              <span className={styles.macroName}>Carboidratos</span>
-              <strong>185 g</strong>
-              <span>300 g</span>
-              <div className={styles.macroTrack}>
-                <div style={{ width: '62%' }} />
-              </div>
-            </div>
-
-            <div>
-              <span className={styles.macroName}>Gorduras</span>
-              <strong>48 g</strong>
-              <span>75 g</span>
-              <div className={styles.macroTrack}>
-                <div style={{ width: '64%' }} />
-              </div>
-            </div>
+            ))}
           </div>
         </Card>
       </section>
@@ -136,58 +169,63 @@ function NutritionPage() {
             <button
               key={item.date}
               type="button"
-              className={`${styles.day} ${selectedDay === item.date ? styles.selectedDay : ''}`}
-              onClick={() => setSelectedDay(item.date)}
+              className={`${styles.day} ${
+                selectedDate === item.date ? styles.selectedDay : ''
+              }`}
+              onClick={() => selectDay(item.date)}
             >
               <span>{item.day}</span>
-              <strong>{item.date}</strong>
+              <strong>{item.number}</strong>
             </button>
           ))}
         </div>
       </section>
 
       <section className={styles.section}>
-        <SectionHeader title="Refeições" action="Adicionar" />
+        <SectionHeader title="Refeições" />
 
         <div className={styles.mealList}>
-          {meals.map((meal) => {
-            const isExpanded = expandedMeals.includes(meal.name)
+          {dailyNutrition.meals.length > 0 ? (
+            dailyNutrition.meals.map((meal) => {
+              const mealNutrition = meal.foods.reduce(
+                (total, food) => {
+                  const factor = food.referenceAmount > 0
+                    ? food.quantity / food.referenceAmount
+                    : 0
 
-            return (
-              <Card key={meal.name}>
-                <button
-                  type="button"
-                  className={styles.mealButton}
-                  onClick={() => toggleMeal(meal.name)}
-                  aria-expanded={isExpanded}
-                >
-                  <div className={styles.mealInfo}>
-                    <strong>{meal.name}</strong>
-                    <span>{meal.time} · {meal.foods.length} alimentos</span>
-                  </div>
+                  return total + food.nutrients.calories * factor
+                },
+                0,
+              )
 
-                  <div className={styles.mealSummary}>
-                    <strong>{meal.calories} kcal</strong>
-                    <span>{isExpanded ? '−' : '+'}</span>
-                  </div>
-                </button>
+              return (
+                <Card key={meal.id}>
+                  <div className={styles.mealButton}>
+                    <div className={styles.mealInfo}>
+                      <strong>{meal.name}</strong>
+                      <span>
+                        {meal.time || 'Sem horário'} · {meal.foods.length} alimentos
+                      </span>
+                    </div>
 
-                {isExpanded && (
-                  <div className={styles.foodList}>
-                    {meal.foods.map((food) => (
-                      <div className={styles.food} key={food.name}>
-                        <div>
-                          <strong>{food.name}</strong>
-                          <span>{food.quantity}</span>
-                        </div>
-                        <span>{food.calories} kcal</span>
-                      </div>
-                    ))}
+                    <div className={styles.mealSummary}>
+                      <strong>{formatNumber(mealNutrition)} kcal</strong>
+                    </div>
                   </div>
-                )}
-              </Card>
-            )
-          })}
+                </Card>
+              )
+            })
+          ) : (
+            <Card>
+              <div className={styles.emptyState}>
+                <strong>Nenhuma refeição registrada</strong>
+                <p>
+                  Seu diário alimentar está vazio neste dia.
+                  Em breve você poderá adicionar alimentos às refeições.
+                </p>
+              </div>
+            </Card>
+          )}
         </div>
       </section>
     </div>

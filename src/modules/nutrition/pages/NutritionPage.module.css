@@ -239,6 +239,39 @@
   font-size: 11px;
 }
 
+.heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.libraryLink {
+  flex-shrink: 0;
+  padding: 10px 13px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.emptyState {
+  padding: 8px 0;
+}
+
+.emptyState strong {
+  font-size: 14px;
+}
+
+.emptyState p {
+  margin: 7px 0 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 @media (max-width: 500px) {
   .page {
     gap: 26px;
@@ -258,5 +291,9 @@
 
   .day {
     padding: 10px 2px;
+  }
+
+  .heading {
+    flex-direction: column;
   }
 }
