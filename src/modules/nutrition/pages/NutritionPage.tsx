@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import Card from '../../../components/ui/Card'
 import SectionHeader from '../../../components/ui/SectionHeader'
 import {
+  addMeal,
   getDailyNutrition,
   getNutritionGoals,
 } from '../data/nutritionStorage'
@@ -11,7 +12,7 @@ import {
   calculateDailyNutrition,
   calculateNutritionProgress,
 } from '../data/nutritionCalculations'
-import type { DailyNutrition } from '../data/nutritionTypes'
+import type { DailyNutrition, Meal } from '../data/nutritionTypes'
 import styles from './NutritionPage.module.css'
 
 function getLocalDate(date: Date) {
@@ -22,33 +23,35 @@ function getLocalDate(date: Date) {
   return `${year}-${month}-${day}`
 }
 
-function getWeekDays() {
+function getUpcomingDays(daysCount = 7) {
   const today = new Date()
-  const monday = new Date(today)
 
-  const dayOfWeek = today.getDay()
-  const difference = dayOfWeek === 0 ? -6 : 1 - dayOfWeek
+  return Array.from({ length: daysCount }, (_, index) => {
+    const date = new Date(today)
+    date.setDate(today.getDate() + index)
 
-  monday.setDate(today.getDate() + difference)
-
-  return Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(monday)
-    date.setDate(monday.getDate() + index)
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const dayNumber = String(date.getDate()).padStart(2, '0')
 
     return {
-      date: getLocalDate(date),
+      date: `${year}-${month}-${dayNumber}`,
       day: date.toLocaleDateString('pt-BR', { weekday: 'short' })
-        .replace('.', '')
-        .toUpperCase(),
+        .replace('.', ''),
       number: date.getDate(),
     }
   })
 }
 
+
 function NutritionPage() {
   const [selectedDate, setSelectedDate] = useState(() =>
     getLocalDate(new Date()),
   )
+
+  const [showMealForm, setShowMealForm] = useState(false)
+  const [newMealName, setNewMealName] = useState('')
+  const [newMealTime, setNewMealTime] = useState('')
 
   const [dailyNutrition, setDailyNutrition] = useState<DailyNutrition>(() =>
     getDailyNutrition(getLocalDate(new Date())),
@@ -58,11 +61,31 @@ function NutritionPage() {
   const consumed = calculateDailyNutrition(dailyNutrition)
   const progress = calculateNutritionProgress(consumed, goals)
 
-  const weekdays = getWeekDays()
+  const weekDays = getUpcomingDays()
 
   function selectDay(date: string) {
     setSelectedDate(date)
     setDailyNutrition(getDailyNutrition(date))
+  }
+
+  function handleAddMeal() {
+    const name = newMealName.trim()
+
+    if (!name) return
+
+    const newMeal: Meal = {
+      id: crypto.randomUUID(),
+      name,
+      time: newMealTime || undefined,
+      foods: [],
+    }
+
+    addMeal(selectedDate, newMeal)
+
+    setDailyNutrition(getDailyNutrition(selectedDate))
+    setNewMealName('')
+    setNewMealTime('')
+    setShowMealForm(false)
   }
 
 
@@ -165,7 +188,7 @@ function NutritionPage() {
         <SectionHeader title="Semana" />
 
         <div className={styles.week}>
-          {weekdays.map((item) => (
+          {weekDays.map((item) => (
             <button
               key={item.date}
               type="button"
@@ -182,7 +205,45 @@ function NutritionPage() {
       </section>
 
       <section className={styles.section}>
-        <SectionHeader title="Refeições" />
+        <div className={styles.mealsHeader}>
+          <h2>Refeições</h2>
+
+          <Link to="/nutrition/meals" className={styles.mealsSettingsLink}>
+            Editar refeições
+          </Link>
+        </div>
+
+        {showMealForm && (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault()
+              handleAddMeal()
+            }}
+          >
+            <input
+              type="text"
+              placeholder="Nome da refeição"
+              value={newMealName}
+              onChange={(event) => setNewMealName(event.target.value)}
+              required
+            />
+
+            <input
+              type="time"
+              value={newMealTime}
+              onChange={(event) => setNewMealTime(event.target.value)}
+            />
+
+            <button type="submit">Salvar refeição</button>
+
+            <button
+              type="button"
+              onClick={() => setShowMealForm(false)}
+            >
+              Cancelar
+            </button>
+          </form>
+        )}
 
         <div className={styles.mealList}>
           {dailyNutrition.meals.length > 0 ? (
@@ -232,4 +293,4 @@ function NutritionPage() {
   )
 }
 
-export default NutritionPage
+export default NutritionPage 

@@ -2,6 +2,7 @@ import type {
   DailyNutrition,
   Food,
   Meal,
+  MealTemplate,
   NutritionGoals,
 } from './nutritionTypes'
 import { initialFoods } from './nutritionInitialFoods'
@@ -10,6 +11,71 @@ const FOOD_KEY = 'gymcana-foods'
 const DAILY_KEY = 'gymcana-daily-nutrition'
 const GOALS_KEY = 'gymcana-nutrition-goals'
 const FOOD_SEED_KEY = 'gymcana-foods-seed-v1'
+const MEAL_TEMPLATES_KEY = 'gymcana-meal-templates'
+
+const defaultMealTemplates: MealTemplate[] = [
+  { id: 'default-breakfast', name: 'Café da manhã', time: '08:00' },
+  { id: 'default-lunch', name: 'Almoço', time: '12:00' },
+  { id: 'default-snack', name: 'Lanche da tarde', time: '16:00' },
+  { id: 'default-dinner', name: 'Jantar', time: '20:00' },
+]
+
+// modelos de refeições
+export function getMealTemplates(): MealTemplate[] {
+  const saved = localStorage.getItem(MEAL_TEMPLATES_KEY)
+
+  if (saved !== null) {
+    return JSON.parse(saved)
+  }
+
+  localStorage.setItem(
+    MEAL_TEMPLATES_KEY,
+    JSON.stringify(defaultMealTemplates),
+  )
+
+  return defaultMealTemplates
+}
+
+export function saveMealTemplates(templates: MealTemplate[]) {
+  localStorage.setItem(
+    MEAL_TEMPLATES_KEY,
+    JSON.stringify(templates),
+  )
+
+  const days: DailyNutrition[] = JSON.parse(
+    localStorage.getItem(DAILY_KEY) ?? '[]',
+  )
+
+  const today = getLocalDate()
+
+  const updatedDays = days.map((day) => {
+    if (day.date < today) {
+      return day
+    }
+
+    return synchronizeDay(day, templates)
+  })
+
+  localStorage.setItem(DAILY_KEY, JSON.stringify(updatedDays))
+}
+
+export function addMealTemplate(template: MealTemplate) {
+  saveMealTemplates([...getMealTemplates(), template])
+}
+
+export function updateMealTemplate(updatedTemplate: MealTemplate) {
+  const templates = getMealTemplates().map((template) =>
+    template.id === updatedTemplate.id ? updatedTemplate : template,
+  )
+
+  saveMealTemplates(templates)
+}
+
+export function deleteMealTemplate(templateId: string) {
+  saveMealTemplates(
+    getMealTemplates().filter((template) => template.id !== templateId),
+  )
+}
 
 // Alimentos
 
@@ -85,12 +151,23 @@ export function getDailyNutrition(date: string): DailyNutrition {
     localStorage.getItem(DAILY_KEY) ?? '[]',
   )
 
-  return (
-    days.find((day) => day.date === date) ?? {
-      date,
-      meals: [],
-    }
+  const existingDay = days.find((day) => day.date === date)
+
+  // Histórico não deve ser alterado.
+  if (existingDay && date < getLocalDate()) {
+    return existingDay
+  }
+
+  const templates = getMealTemplates()
+
+  const day = synchronizeDay(
+    existingDay ?? { date, meals: [] },
+    templates,
   )
+
+  saveDailyNutrition(day)
+
+  return day
 }
 
 export function saveDailyNutrition(updatedDay: DailyNutrition) {
@@ -125,19 +202,118 @@ export function addMeal(date: string, meal: Meal) {
 export function updateMeal(date: string, updatedMeal: Meal) {
   const day = getDailyNutrition(date)
 
+  const meals = day.meals.map((meal) => {
+    if (meal.id !== updatedMeal.id) {
+      return meal
+    }
+
+    const changedNameOrTime =
+      meal.name !== updatedMeal.name ||
+      meal.time !== updatedMeal.time
+
+    return {
+      ...updatedMeal,
+      customized: meal.customized || changedNameOrTime,
+    }
+  })
+
   saveDailyNutrition({
     ...day,
-    meals: day.meals.map((meal) =>
-      meal.id === updatedMeal.id ? updatedMeal : meal,
-    ),
+    meals,
   })
 }
-
 export function deleteMeal(date: string, mealId: string) {
   const day = getDailyNutrition(date)
+
+  const mealToDelete = day.meals.find(
+    (meal) => meal.id === mealId,
+  )
+
+  const excludedTemplateIds = mealToDelete?.templateId
+    ? [
+        ...new Set([
+          ...(day.excludedTemplateIds ?? []),
+          mealToDelete.templateId,
+        ]),
+      ]
+    : day.excludedTemplateIds
 
   saveDailyNutrition({
     ...day,
     meals: day.meals.filter((meal) => meal.id !== mealId),
+    excludedTemplateIds,
   })
+}
+
+
+function getLocalDate() {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
+}
+
+function synchronizeDay(
+  day: DailyNutrition,
+  templates: MealTemplate[],
+): DailyNutrition {
+  const excludedIds = new Set(day.excludedTemplateIds ?? [])
+  const templatesById = new Map(
+    templates.map((template) => [template.id, template]),
+  )
+
+  const meals = day.meals.flatMap((meal) => {
+    if (!meal.templateId) {
+      return [meal]
+    }
+
+    const template = templatesById.get(meal.templateId)
+
+    // O modelo foi excluído.
+    if (!template) {
+      // Uma refeição personalizada deixa de depender do modelo.
+      return meal.customized
+        ? [{ ...meal, templateId: undefined }]
+        : []
+    }
+
+    // Preserva alterações feitas diretamente na refeição.
+    if (meal.customized) {
+      return [meal]
+    }
+
+    // Atualiza nome e horário sem perder os alimentos registrados.
+    return [{
+      ...meal,
+      name: template.name,
+      time: template.time,
+    }]
+  })
+
+  const existingTemplateIds = new Set(
+    meals
+      .map((meal) => meal.templateId)
+      .filter((id): id is string => Boolean(id)),
+  )
+
+  const newMeals: Meal[] = templates
+    .filter(
+      (template) =>
+        !existingTemplateIds.has(template.id) &&
+        !excludedIds.has(template.id),
+    )
+    .map((template) => ({
+      id: crypto.randomUUID(),
+      templateId: template.id,
+      name: template.name,
+      time: template.time,
+      foods: [],
+    }))
+
+  return {
+    ...day,
+    meals: [...meals, ...newMeals],
+  }
 }

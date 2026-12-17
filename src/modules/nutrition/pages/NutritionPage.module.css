@@ -272,6 +272,29 @@
   line-height: 1.5;
 }
 
+.mealsSettingsLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.mealsSettingsLink:hover {
+  color: var(--color-primary);
+}
+
+.mealsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 @media (max-width: 500px) {
   .page {
     gap: 26px;

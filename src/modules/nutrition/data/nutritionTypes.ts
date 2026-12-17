@@ -6,6 +6,7 @@ export type FoodSource =
 	| 'external'
 	| 'generic'
 
+
 export type FoodNutrients = {
 	calories: number
 	protein: number
@@ -44,18 +45,26 @@ export type MealFood = {
 	quantity: number
 }
 
+export type MealTemplate = {
+  id: string
+  name: string
+  time?: string
+}
+
 export type Meal = {
-	id: string
-	name: string
-	time?: string
-	foods: MealFood[]
+  id: string
+  templateId?: string
+  name: string
+  time?: string
+  foods: MealFood[]
+  customized?: boolean
 }
 
 export type DailyNutrition = {
-	date: string
-	meals: Meal[]
+  date: string
+  meals: Meal[]
+  excludedTemplateIds?: string[]
 }
-
 export type NutritionGoals = {
 	calories: number
 	protein: number
