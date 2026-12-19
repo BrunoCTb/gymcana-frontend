@@ -5,14 +5,23 @@ import Card from '../../../components/ui/Card'
 import SectionHeader from '../../../components/ui/SectionHeader'
 import {
   addMeal,
+  addMealFood,
+  deleteMealFood,
   getDailyNutrition,
+  getFoods,
   getNutritionGoals,
+  updateMealFoodQuantity,
 } from '../data/nutritionStorage'
+import type {
+  DailyNutrition,
+  Food,
+  Meal,
+  MealFood,
+} from '../data/nutritionTypes'
 import {
   calculateDailyNutrition,
   calculateNutritionProgress,
 } from '../data/nutritionCalculations'
-import type { DailyNutrition, Meal } from '../data/nutritionTypes'
 import styles from './NutritionPage.module.css'
 
 function getLocalDate(date: Date) {
@@ -30,12 +39,8 @@ function getUpcomingDays(daysCount = 7) {
     const date = new Date(today)
     date.setDate(today.getDate() + index)
 
-    const year = date.getFullYear()
-    const month = String(date.getMonth() + 1).padStart(2, '0')
-    const dayNumber = String(date.getDate()).padStart(2, '0')
-
     return {
-      date: `${year}-${month}-${dayNumber}`,
+      date: getLocalDate(date),
       day: date.toLocaleDateString('pt-BR', { weekday: 'short' })
         .replace('.', ''),
       number: date.getDate(),
@@ -43,6 +48,11 @@ function getUpcomingDays(daysCount = 7) {
   })
 }
 
+function getFoodCalories(food: MealFood) {
+  if (food.referenceAmount <= 0) return 0
+
+  return food.nutrients.calories * (food.quantity / food.referenceAmount)
+}
 
 function NutritionPage() {
   const [selectedDate, setSelectedDate] = useState(() =>
@@ -57,15 +67,40 @@ function NutritionPage() {
     getDailyNutrition(getLocalDate(new Date())),
   )
 
+  const [foods, setFoods] = useState<Food[]>(() => getFoods())
+  const [addingFoodMealId, setAddingFoodMealId] = useState<string | null>(null)
+  const [foodSearch, setFoodSearch] = useState('')
+  const [selectedFoodId, setSelectedFoodId] = useState('')
+  const [newFoodQuantity, setNewFoodQuantity] = useState('')
+
+  const [editingFoodId, setEditingFoodId] = useState<string | null>(null)
+  const [editedQuantity, setEditedQuantity] = useState('')
+
   const goals = getNutritionGoals()
   const consumed = calculateDailyNutrition(dailyNutrition)
   const progress = calculateNutritionProgress(consumed, goals)
-
   const weekDays = getUpcomingDays()
+
+  const filteredFoods = foods.filter((food) => {
+    const term = foodSearch.trim().toLowerCase()
+
+    return (
+      food.name.toLowerCase().includes(term) ||
+      food.brand?.toLowerCase().includes(term)
+    )
+  })
+
+  const selectedFood = foods.find((food) => food.id === selectedFoodId)
+
+  function refreshDay() {
+    setDailyNutrition(getDailyNutrition(selectedDate))
+  }
 
   function selectDay(date: string) {
     setSelectedDate(date)
     setDailyNutrition(getDailyNutrition(date))
+    setAddingFoodMealId(null)
+    setEditingFoodId(null)
   }
 
   function handleAddMeal() {
@@ -81,16 +116,71 @@ function NutritionPage() {
     }
 
     addMeal(selectedDate, newMeal)
-
-    setDailyNutrition(getDailyNutrition(selectedDate))
+    refreshDay()
     setNewMealName('')
     setNewMealTime('')
     setShowMealForm(false)
   }
 
+  function openAddFood(mealId: string) {
+    setFoods(getFoods())
+    setAddingFoodMealId(mealId)
+    setFoodSearch('')
+    setSelectedFoodId('')
+    setNewFoodQuantity('')
+    setEditingFoodId(null)
+  }
+
+  function closeAddFood() {
+    setAddingFoodMealId(null)
+    setFoodSearch('')
+    setSelectedFoodId('')
+    setNewFoodQuantity('')
+  }
+
+  function handleSelectFood(foodId: string) {
+    const food = foods.find((item) => item.id === foodId)
+
+    setSelectedFoodId(foodId)
+    setNewFoodQuantity(food ? String(food.referenceAmount) : '')
+  }
+
+  function handleAddFood(mealId: string) {
+    if (!selectedFood) return
+
+    const quantity = Number(newFoodQuantity)
+
+    if (!Number.isFinite(quantity) || quantity <= 0) return
+
+    addMealFood(selectedDate, mealId, selectedFood, quantity)
+    refreshDay()
+    closeAddFood()
+  }
+
+  function handleSaveQuantity(mealId: string, foodId: string) {
+    const quantity = Number(editedQuantity)
+
+    if (!Number.isFinite(quantity) || quantity <= 0) return
+
+    updateMealFoodQuantity(selectedDate, mealId, foodId, quantity)
+    refreshDay()
+    setEditingFoodId(null)
+    setEditedQuantity('')
+  }
+
+  function handleDeleteFood(mealId: string, foodId: string) {
+    deleteMealFood(selectedDate, mealId, foodId)
+    refreshDay()
+  }
 
   function formatNumber(value: number) {
     return Math.round(value).toLocaleString('pt-BR')
+  }
+
+  function formatDecimal(value: number) {
+    return value.toLocaleString('pt-BR', {
+      maximumFractionDigits: 1,
+    })
   }
 
   function formatMacro(value: number) {
@@ -215,6 +305,7 @@ function NutritionPage() {
 
         {showMealForm && (
           <form
+            className={styles.mealForm}
             onSubmit={(event) => {
               event.preventDefault()
               handleAddMeal()
@@ -236,10 +327,7 @@ function NutritionPage() {
 
             <button type="submit">Salvar refeição</button>
 
-            <button
-              type="button"
-              onClick={() => setShowMealForm(false)}
-            >
+            <button type="button" onClick={() => setShowMealForm(false)}>
               Cancelar
             </button>
           </form>
@@ -249,13 +337,7 @@ function NutritionPage() {
           {dailyNutrition.meals.length > 0 ? (
             dailyNutrition.meals.map((meal) => {
               const mealNutrition = meal.foods.reduce(
-                (total, food) => {
-                  const factor = food.referenceAmount > 0
-                    ? food.quantity / food.referenceAmount
-                    : 0
-
-                  return total + food.nutrients.calories * factor
-                },
+                (total, food) => total + getFoodCalories(food),
                 0,
               )
 
@@ -265,7 +347,8 @@ function NutritionPage() {
                     <div className={styles.mealInfo}>
                       <strong>{meal.name}</strong>
                       <span>
-                        {meal.time || 'Sem horário'} · {meal.foods.length} alimentos
+                        {meal.time || 'Sem horário'} · {meal.foods.length}{' '}
+                        {meal.foods.length === 1 ? 'alimento' : 'alimentos'}
                       </span>
                     </div>
 
@@ -273,6 +356,191 @@ function NutritionPage() {
                       <strong>{formatNumber(mealNutrition)} kcal</strong>
                     </div>
                   </div>
+
+                  {meal.foods.length > 0 && (
+                    <div className={styles.foodList}>
+                      {meal.foods.map((food) => {
+                        const calories = getFoodCalories(food)
+                        const isEditing = editingFoodId === food.id
+
+                        return (
+                          <div className={styles.mealFood} key={food.id}>
+                            <div className={styles.mealFoodInfo}>
+                              <strong>{food.foodName}</strong>
+                              <span>
+                                {formatDecimal(food.quantity)} {food.referenceUnit}
+                                {' · '}
+                                {formatNumber(calories)} kcal
+                              </span>
+                              <small>
+                                P {formatDecimal(food.nutrients.protein * food.quantity / food.referenceAmount)} g
+                                {' · '}
+                                C {formatDecimal(food.nutrients.carbohydrates * food.quantity / food.referenceAmount)} g
+                                {' · '}
+                                G {formatDecimal(food.nutrients.fats * food.quantity / food.referenceAmount)} g
+                              </small>
+                            </div>
+
+                            <div className={styles.mealFoodActions}>
+                              {isEditing ? (
+                                <div className={styles.quantityEditor}>
+                                  <input
+                                    type="number"
+                                    min="0.01"
+                                    step="any"
+                                    value={editedQuantity}
+                                    onChange={(event) =>
+                                      setEditedQuantity(event.target.value)
+                                    }
+                                    aria-label={`Quantidade de ${food.foodName}`}
+                                  />
+                                  <span>{food.referenceUnit}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleSaveQuantity(meal.id, food.id)
+                                    }
+                                  >
+                                    Salvar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingFoodId(null)}
+                                  >
+                                    Cancelar
+                                  </button>
+                                </div>
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingFoodId(food.id)
+                                      setEditedQuantity(String(food.quantity))
+                                      setAddingFoodMealId(null)
+                                    }}
+                                  >
+                                    Editar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleDeleteFood(meal.id, food.id)
+                                    }
+                                  >
+                                    Remover
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+
+                  {addingFoodMealId === meal.id ? (
+                    <div className={styles.addFoodPanel}>
+                      <h3>Adicionar alimento</h3>
+
+                      <label htmlFor={`food-search-${meal.id}`}>
+                        Buscar na biblioteca
+                      </label>
+                      <input
+                        id={`food-search-${meal.id}`}
+                        type="search"
+                        value={foodSearch}
+                        onChange={(event) => setFoodSearch(event.target.value)}
+                        placeholder="Nome do alimento ou marca"
+                      />
+
+                      <label htmlFor={`food-select-${meal.id}`}>
+                        Alimento
+                      </label>
+                      <select
+                        id={`food-select-${meal.id}`}
+                        value={selectedFoodId}
+                        onChange={(event) => handleSelectFood(event.target.value)}
+                      >
+                        <option value="">Selecione um alimento</option>
+                        {filteredFoods.map((food) => (
+                          <option key={food.id} value={food.id}>
+                            {food.name}
+                            {food.brand ? ` — ${food.brand}` : ''}
+                            {' · '}
+                            {food.referenceAmount} {food.referenceUnit}
+                          </option>
+                        ))}
+                      </select>
+
+                      {selectedFood && (
+                        <div className={styles.selectedFoodInfo}>
+                          <strong>{selectedFood.name}</strong>
+                          <span>
+                            Referência: {selectedFood.referenceAmount}{' '}
+                            {selectedFood.referenceUnit} ·{' '}
+                            {formatNumber(selectedFood.nutrients.calories)} kcal
+                          </span>
+                          {selectedFood.kind === 'composite' && (
+                            <small>
+                              Receita cadastrada como uma unidade de referência.
+                            </small>
+                          )}
+                        </div>
+                      )}
+
+                      <label htmlFor={`food-quantity-${meal.id}`}>
+                        Quantidade ({selectedFood?.referenceUnit ?? 'unidade'})
+                      </label>
+                      <input
+                        id={`food-quantity-${meal.id}`}
+                        type="number"
+                        min="0.01"
+                        step="any"
+                        value={newFoodQuantity}
+                        onChange={(event) =>
+                          setNewFoodQuantity(event.target.value)
+                        }
+                        placeholder="Informe a quantidade"
+                        disabled={!selectedFood}
+                      />
+
+                      {selectedFood && Number(newFoodQuantity) > 0 && (
+                        <p className={styles.foodPreview}>
+                          Total: {formatNumber(
+                            selectedFood.nutrients.calories *
+                            Number(newFoodQuantity) /
+                            selectedFood.referenceAmount,
+                          )} kcal
+                        </p>
+                      )}
+
+                      <div className={styles.addFoodActions}>
+                        <button
+                          type="button"
+                          onClick={() => handleAddFood(meal.id)}
+                          disabled={
+                            !selectedFood ||
+                            !Number.isFinite(Number(newFoodQuantity)) ||
+                            Number(newFoodQuantity) <= 0
+                          }
+                        >
+                          Adicionar à refeição
+                        </button>
+                        <button type="button" onClick={closeAddFood}>
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className={styles.addFoodButton}
+                      onClick={() => openAddFood(meal.id)}
+                    >
+                      + Adicionar alimento
+                    </button>
+                  )}
                 </Card>
               )
             })
@@ -282,15 +550,23 @@ function NutritionPage() {
                 <strong>Nenhuma refeição registrada</strong>
                 <p>
                   Seu diário alimentar está vazio neste dia.
-                  Em breve você poderá adicionar alimentos às refeições.
+                  Adicione uma refeição para começar a registrar alimentos.
                 </p>
               </div>
             </Card>
           )}
         </div>
+
+        <button
+          type="button"
+          className={styles.addMealButton}
+          onClick={() => setShowMealForm((current) => !current)}
+        >
+          + Adicionar refeição
+        </button>
       </section>
     </div>
   )
 }
 
-export default NutritionPage 
+export default NutritionPage

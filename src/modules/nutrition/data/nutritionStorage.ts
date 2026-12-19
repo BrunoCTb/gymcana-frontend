@@ -2,10 +2,13 @@ import type {
   DailyNutrition,
   Food,
   Meal,
+  MealFood,
   MealTemplate,
   NutritionGoals,
 } from './nutritionTypes'
+
 import { initialFoods } from './nutritionInitialFoods'
+
 
 const FOOD_KEY = 'gymcana-foods'
 const DAILY_KEY = 'gymcana-daily-nutrition'
@@ -69,6 +72,75 @@ export function updateMealTemplate(updatedTemplate: MealTemplate) {
   )
 
   saveMealTemplates(templates)
+}
+
+export function addMealFood(
+  date: string,
+  mealId: string,
+  food: Food,
+  quantity: number,
+) {
+  if (!Number.isFinite(quantity) || quantity <= 0) return
+
+  const day = getDailyNutrition(date)
+  const meal = day.meals.find((item) => item.id === mealId)
+
+  if (!meal) return
+
+  const mealFood: MealFood = {
+    id: crypto.randomUUID(),
+    foodId: food.id,
+    foodName: food.name,
+    brand: food.brand,
+    referenceAmount: food.referenceAmount,
+    referenceUnit: food.referenceUnit,
+    nutrients: { ...food.nutrients },
+    quantity,
+  }
+
+  updateMeal(date, {
+    ...meal,
+    foods: [...meal.foods, mealFood],
+  })
+}
+
+export function updateMealFoodQuantity(
+  date: string,
+  mealId: string,
+  mealFoodId: string,
+  quantity: number,
+) {
+  if (!Number.isFinite(quantity) || quantity <= 0) return
+
+  const day = getDailyNutrition(date)
+  const meal = day.meals.find((item) => item.id === mealId)
+
+  if (!meal) return
+
+  updateMeal(date, {
+    ...meal,
+    foods: meal.foods.map((food) =>
+      food.id === mealFoodId
+        ? { ...food, quantity }
+        : food,
+    ),
+  })
+}
+
+export function deleteMealFood(
+  date: string,
+  mealId: string,
+  mealFoodId: string,
+) {
+  const day = getDailyNutrition(date)
+  const meal = day.meals.find((item) => item.id === mealId)
+
+  if (!meal) return
+
+  updateMeal(date, {
+    ...meal,
+    foods: meal.foods.filter((food) => food.id !== mealFoodId),
+  })
 }
 
 export function deleteMealTemplate(templateId: string) {
