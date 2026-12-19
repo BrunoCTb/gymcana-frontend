@@ -48,11 +48,31 @@ function getUpcomingDays(daysCount = 7) {
   })
 }
 
-function getFoodCalories(food: MealFood) {
-  if (food.referenceAmount <= 0) return 0
 
-  return food.nutrients.calories * (food.quantity / food.referenceAmount)
+function getFoodNutrients(food: MealFood) {
+  if (food.referenceAmount <= 0) {
+    return {
+      calories: 0,
+      protein: 0,
+      carbohydrates: 0,
+      fats: 0,
+    }
+  }
+
+  const factor = food.quantity / food.referenceAmount
+
+  return {
+    calories: food.nutrients.calories * factor,
+    protein: food.nutrients.protein * factor,
+    carbohydrates: food.nutrients.carbohydrates * factor,
+    fats: food.nutrients.fats * factor,
+  }
 }
+
+function getFoodCalories(food: MealFood) {
+  return getFoodNutrients(food).calories
+}
+
 
 function NutritionPage() {
   const [selectedDate, setSelectedDate] = useState(() =>
@@ -337,8 +357,22 @@ function NutritionPage() {
           {dailyNutrition.meals.length > 0 ? (
             dailyNutrition.meals.map((meal) => {
               const mealNutrition = meal.foods.reduce(
-                (total, food) => total + getFoodCalories(food),
-                0,
+                (total, food) => {
+                  const nutrients = getFoodNutrients(food)
+
+                  return {
+                    calories: total.calories + nutrients.calories,
+                    protein: total.protein + nutrients.protein,
+                    carbohydrates: total.carbohydrates + nutrients.carbohydrates,
+                    fats: total.fats + nutrients.fats,
+                  }
+                },
+                {
+                  calories: 0,
+                  protein: 0,
+                  carbohydrates: 0,
+                  fats: 0,
+                },
               )
 
               return (
@@ -352,9 +386,18 @@ function NutritionPage() {
                       </span>
                     </div>
 
+                  
                     <div className={styles.mealSummary}>
-                      <strong>{formatNumber(mealNutrition)} kcal</strong>
+                      <strong>{formatNumber(mealNutrition.calories)} kcal</strong>
+                      <span className={styles.mealMacros}>
+                        P {formatDecimal(mealNutrition.protein)} g
+                        {' · '}
+                        C {formatDecimal(mealNutrition.carbohydrates)} g
+                        {' · '}
+                        G {formatDecimal(mealNutrition.fats)} g
+                      </span>
                     </div>
+
                   </div>
 
                   {meal.foods.length > 0 && (

@@ -5,6 +5,15 @@
   gap: 32px;
 }
 
+/* Cabeçalho */
+
+.heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
 .heading h1 {
   margin: 8px 0;
   font-size: clamp(25px, 4vw, 32px);
@@ -26,11 +35,26 @@
   letter-spacing: 0.8px;
 }
 
+.libraryLink {
+  flex-shrink: 0;
+  padding: 10px 13px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Seções */
+
 .section {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
+
+/* Resumo diário */
 
 .calorieHeader {
   display: flex;
@@ -122,6 +146,8 @@
   background: var(--color-primary);
 }
 
+/* Seleção de dias */
+
 .week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -138,6 +164,10 @@
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .day span {
@@ -152,11 +182,40 @@
 
 .selectedDay {
   border-color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
+  background: color-mix(
+    in srgb,
+    var(--color-primary) 12%,
+    var(--color-surface)
+  );
 }
 
 .selectedDay span,
 .selectedDay strong {
+  color: var(--color-primary);
+}
+
+/* Refeições */
+
+.mealsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mealsSettingsLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.mealsSettingsLink:hover {
   color: var(--color-primary);
 }
 
@@ -179,160 +238,52 @@
   text-align: left;
 }
 
-.mealInfo,
-.mealSummary {
+.mealInfo {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .mealInfo strong {
   font-size: 14px;
 }
 
-.mealInfo span,
-.mealSummary span {
+.mealInfo span {
   color: var(--color-text-muted);
   font-size: 11px;
 }
 
+/* Resumo nutricional de cada refeição */
+
 .mealSummary {
+  display: flex;
+  flex-direction: column;
   align-items: flex-end;
+  gap: 5px;
+  flex-shrink: 0;
 }
 
 .mealSummary strong {
-  font-size: 13px;
-}
-
-.mealSummary span {
-  font-size: 18px;
-}
-
-.foodList {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--color-border);
-}
-
-.food {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.food > div {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.food strong {
-  font-size: 12px;
-}
-
-.food span {
-  color: var(--color-text-muted);
-  font-size: 11px;
-}
-
-.heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.libraryLink {
-  flex-shrink: 0;
-  padding: 10px 13px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  color: var(--color-primary);
-  font-size: 12px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.emptyState {
-  padding: 8px 0;
-}
-
-.emptyState strong {
+  color: var(--color-text);
   font-size: 14px;
 }
 
-.emptyState p {
-  margin: 7px 0 0;
+.mealMacros {
   color: var(--color-text-muted);
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 11px;
+  white-space: nowrap;
 }
 
-.mealsSettingsLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 0;
-  color: var(--color-text-muted);
-  font-size: 12px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: color 0.2s ease;
-}
-
-.mealsSettingsLink:hover {
-  color: var(--color-primary);
-}
-
-.mealsHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-
-.mealForm {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.mealForm input {
-  min-width: 0;
-  flex: 1;
-}
-
-.mealForm button,
-.addFoodActions button,
-.mealFoodActions button,
-.quantityEditor button {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 9px 12px;
-  background: var(--color-surface-elevated);
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-.mealForm button[type='submit'],
-.addFoodActions button:first-child,
-.quantityEditor button:first-of-type {
-  background: var(--color-primary);
-  color: white;
-  border-color: var(--color-primary);
-}
+/* Alimentos registrados */
 
 .foodList {
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin-top: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
 }
 
 .mealFood {
@@ -354,6 +305,7 @@
 
 .mealFoodInfo strong {
   color: var(--color-text);
+  font-size: 12px;
 }
 
 .mealFoodInfo span,
@@ -367,11 +319,14 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .mealFoodActions button {
   font-size: 0.8rem;
 }
+
+/* Edição da quantidade */
 
 .quantityEditor {
   display: flex;
@@ -391,6 +346,53 @@
   font-size: 0.85rem;
 }
 
+/* Formulário de refeição */
+
+.mealForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+/* Botões */
+
+.mealForm button,
+.addFoodActions button,
+.mealFoodActions button,
+.quantityEditor button {
+  padding: 9px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-elevated);
+  color: var(--color-text);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.mealForm button:hover,
+.addFoodActions button:hover,
+.mealFoodActions button:hover,
+.quantityEditor button:hover {
+  border-color: var(--color-text-muted);
+}
+
+.mealForm button[type='submit'],
+.addFoodActions button:first-child,
+.quantityEditor button:first-of-type {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: white;
+}
+
+.addFoodActions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .addFoodButton,
 .addMealButton {
   width: 100%;
@@ -402,12 +404,18 @@
   color: var(--color-text);
   cursor: pointer;
   font-weight: 600;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .addFoodButton:hover,
 .addMealButton:hover {
+  border-color: var(--color-text-muted);
   background: var(--color-surface-elevated);
 }
+
+/* Painel para adicionar alimento */
 
 .addFoodPanel {
   display: flex;
@@ -432,11 +440,87 @@
   font-weight: 600;
 }
 
+/* Inputs */
+
+.mealForm input,
+.addFoodPanel input,
+.addFoodPanel select,
+.quantityEditor input {
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.9rem;
+  outline: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.mealForm input {
+  flex: 1;
+}
+
 .addFoodPanel input,
 .addFoodPanel select {
   width: 100%;
-  min-width: 0;
 }
+
+.quantityEditor input {
+  width: 85px;
+}
+
+.mealForm input::placeholder,
+.addFoodPanel input::placeholder,
+.quantityEditor input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.7;
+}
+
+.mealForm input:hover,
+.addFoodPanel input:hover,
+.addFoodPanel select:hover,
+.quantityEditor input:hover {
+  border-color: var(--color-text-muted);
+}
+
+.mealForm input:focus,
+.addFoodPanel input:focus,
+.addFoodPanel select:focus,
+.quantityEditor input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(
+    in srgb,
+    var(--color-primary) 15%,
+    transparent
+  );
+}
+
+.addFoodPanel select {
+  cursor: pointer;
+}
+
+.addFoodPanel input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.addFoodPanel input[type='number']::-webkit-inner-spin-button,
+.addFoodPanel input[type='number']::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.mealForm input[type='time'] {
+  cursor: pointer;
+}
+
+/* Alimento selecionado e prévia */
 
 .selectedFoodInfo {
   display: flex;
@@ -470,79 +554,24 @@
   margin-top: 6px;
 }
 
-.addFoodActions button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+/* Estado vazio */
+
+.emptyState {
+  padding: 8px 0;
 }
 
-
-/* Inputs de refeições e alimentos */
-.mealForm input,
-.addFoodPanel input,
-.addFoodPanel select {
-  width: 100%;
-  min-width: 0;
-  min-height: 42px;
-  padding: 10px 12px;
-
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-
-  background: var(--color-surface);
-  color: var(--color-text);
-
-  font: inherit;
-  font-size: 0.9rem;
-
-  outline: none;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    background-color 0.2s ease;
+.emptyState strong {
+  font-size: 14px;
 }
 
-.mealForm input::placeholder,
-.addFoodPanel input::placeholder {
+.emptyState p {
+  margin: 7px 0 0;
   color: var(--color-text-muted);
-  opacity: 0.7;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
-.mealForm input:hover,
-.addFoodPanel input:hover,
-.addFoodPanel select:hover {
-  border-color: var(--color-text-muted);
-}
-
-.mealForm input:focus,
-.addFoodPanel input:focus,
-.addFoodPanel select:focus {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px color-mix(
-    in srgb,
-    var(--color-primary) 15%,
-    transparent
-  );
-}
-
-.addFoodPanel select {
-  cursor: pointer;
-}
-
-.addFoodPanel input[type='number'] {
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-.addFoodPanel input[type='number']::-webkit-inner-spin-button,
-.addFoodPanel input[type='number']::-webkit-outer-spin-button {
-  margin: 0;
-  -webkit-appearance: none;
-}
-
-.mealForm input[type='time'] {
-  cursor: pointer;
-}
-
+/* Responsividade */
 
 @media (max-width: 500px) {
   .page {
@@ -587,10 +616,14 @@
     flex-direction: column;
   }
 
-    .mealForm input,
+  .mealForm input,
   .addFoodPanel input,
   .addFoodPanel select {
     min-height: 44px;
     font-size: 16px;
+  }
+
+  .mealMacros {
+    font-size: 10px;
   }
 }
