@@ -15,19 +15,40 @@ export type FoodNutrients = {
 	fiber?: number
 }
 
-export type Food = {
-	id: string
-	name: string
-	brand?: string
-	category?: string
-	// Quantidade à qual os valores nutricionais correspondem
-	referenceAmount: number
-	referenceUnit: FoodUnit
-	nutrients: FoodNutrients
+export type FoodKind = 'simple' | 'composite'
 
-	source: FoodSource
-	createdAt: string
-	updatedAt: string
+export type FoodIngredient = {
+  id: string
+  foodId: string
+  foodName: string
+  brand?: string
+
+  referenceAmount: number
+  referenceUnit: FoodUnit
+  nutrients: FoodNutrients
+
+  // Quantidade utilizada na receita
+  quantity: number
+}
+
+export type Food = {
+  id: string
+  name: string
+  brand?: string
+  category?: string
+
+  // Quantidade à qual os valores nutricionais correspondem
+  referenceAmount: number
+  referenceUnit: FoodUnit
+  nutrients: FoodNutrients
+
+  source: FoodSource
+  createdAt: string
+  updatedAt: string
+
+  // Campos opcionais para manter compatibilidade com alimentos existentes
+  kind?: FoodKind
+  ingredients?: FoodIngredient[]
 }
 
 export type MealFood = {

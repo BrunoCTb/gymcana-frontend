@@ -7,7 +7,12 @@ import {
   getFoods,
   updateFood,
 } from '../data/nutritionStorage'
-import type { Food, FoodUnit } from '../data/nutritionTypes'
+import type {
+  Food,
+  FoodIngredient,
+  FoodNutrients,
+  FoodUnit,
+} from '../data/nutritionTypes'
 import styles from './FoodLibraryPage.module.css'
 
 const emptyForm = {
@@ -23,12 +28,57 @@ const emptyForm = {
   fiber: '',
 }
 
+type FoodKind = 'simple' | 'composite'
+
+function calculateRecipeNutrients(
+  ingredients: FoodIngredient[],
+): FoodNutrients {
+  const nutrients: FoodNutrients = {
+    calories: 0,
+    protein: 0,
+    carbohydrates: 0,
+    fats: 0,
+  }
+
+  let hasFiber = false
+
+  for (const ingredient of ingredients) {
+    const factor = ingredient.quantity / ingredient.referenceAmount
+
+    nutrients.calories += ingredient.nutrients.calories * factor
+    nutrients.protein += ingredient.nutrients.protein * factor
+    nutrients.carbohydrates += ingredient.nutrients.carbohydrates * factor
+    nutrients.fats += ingredient.nutrients.fats * factor
+
+    if (ingredient.nutrients.fiber !== undefined) {
+      nutrients.fiber = (nutrients.fiber ?? 0) +
+        ingredient.nutrients.fiber * factor
+      hasFiber = true
+    }
+  }
+
+  if (!hasFiber) {
+    delete nutrients.fiber
+  }
+
+  return nutrients
+}
+
+function formatNutrient(value: number) {
+  return value.toFixed(1)
+}
+
 function FoodLibraryPage() {
   const [foods, setFoods] = useState<Food[]>(() => getFoods())
   const [search, setSearch] = useState('')
   const [form, setForm] = useState(emptyForm)
   const [editingFood, setEditingFood] = useState<Food | null>(null)
   const [showForm, setShowForm] = useState(false)
+
+  const [foodKind, setFoodKind] = useState<FoodKind>('simple')
+  const [ingredients, setIngredients] = useState<FoodIngredient[]>([])
+  const [ingredientFoodId, setIngredientFoodId] = useState('')
+  const [ingredientQuantity, setIngredientQuantity] = useState('')
 
   const filteredFoods = foods.filter((food) => {
     const term = search.toLowerCase()
@@ -39,10 +89,15 @@ function FoodLibraryPage() {
     )
   })
 
-  function updateField(
-    field: keyof typeof emptyForm,
-    value: string,
-  ) {
+  const availableIngredientFoods = foods.filter(
+    (food) => food.id !== editingFood?.id,
+  )
+
+  const selectedIngredientFood = foods.find(
+    (food) => food.id === ingredientFoodId,
+  )
+
+  function updateField(field: keyof typeof emptyForm, value: string) {
     setForm((current) => ({
       ...current,
       [field]: value,
@@ -52,6 +107,10 @@ function FoodLibraryPage() {
   function openNewFoodForm() {
     setEditingFood(null)
     setForm(emptyForm)
+    setFoodKind('simple')
+    setIngredients([])
+    setIngredientFoodId('')
+    setIngredientQuantity('')
     setShowForm(true)
   }
 
@@ -69,6 +128,10 @@ function FoodLibraryPage() {
       fats: String(food.nutrients.fats),
       fiber: String(food.nutrients.fiber ?? ''),
     })
+    setFoodKind(food.kind ?? 'simple')
+    setIngredients(food.ingredients ?? [])
+    setIngredientFoodId('')
+    setIngredientQuantity('')
     setShowForm(true)
   }
 
@@ -76,18 +139,73 @@ function FoodLibraryPage() {
     setShowForm(false)
     setEditingFood(null)
     setForm(emptyForm)
+    setFoodKind('simple')
+    setIngredients([])
+    setIngredientFoodId('')
+    setIngredientQuantity('')
+  }
+
+  function handleAddIngredient() {
+    if (!selectedIngredientFood) return
+
+    const quantity = Number(ingredientQuantity)
+
+    if (!Number.isFinite(quantity) || quantity <= 0) return
+
+    const ingredient: FoodIngredient = {
+      id: crypto.randomUUID(),
+      foodId: selectedIngredientFood.id,
+      foodName: selectedIngredientFood.name,
+      brand: selectedIngredientFood.brand,
+      referenceAmount: selectedIngredientFood.referenceAmount,
+      referenceUnit: selectedIngredientFood.referenceUnit,
+      nutrients: { ...selectedIngredientFood.nutrients },
+      quantity,
+    }
+
+    setIngredients((current) => [...current, ingredient])
+    setIngredientFoodId('')
+    setIngredientQuantity('')
+  }
+
+  function handleRemoveIngredient(ingredientId: string) {
+    setIngredients((current) =>
+      current.filter((ingredient) => ingredient.id !== ingredientId),
+    )
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    const referenceAmount = Number(form.referenceAmount)
+    if (!form.name.trim()) return
 
-    if (!form.name.trim() || referenceAmount <= 0) {
+    const referenceAmount = foodKind === 'composite'
+      ? 1
+      : Number(form.referenceAmount)
+
+    if (
+      !Number.isFinite(referenceAmount) ||
+      referenceAmount <= 0
+    ) {
+      return
+    }
+
+    if (foodKind === 'composite' && ingredients.length === 0) {
       return
     }
 
     const now = new Date().toISOString()
+
+    const nutrients: FoodNutrients =
+      foodKind === 'composite'
+        ? calculateRecipeNutrients(ingredients)
+        : {
+            calories: Number(form.calories) || 0,
+            protein: Number(form.protein) || 0,
+            carbohydrates: Number(form.carbohydrates) || 0,
+            fats: Number(form.fats) || 0,
+            fiber: form.fiber === '' ? undefined : Number(form.fiber),
+          }
 
     const food: Food = {
       id: editingFood?.id ?? crypto.randomUUID(),
@@ -95,17 +213,13 @@ function FoodLibraryPage() {
       brand: form.brand.trim() || undefined,
       category: form.category.trim() || undefined,
       referenceAmount,
-      referenceUnit: form.referenceUnit,
-      nutrients: {
-        calories: Number(form.calories) || 0,
-        protein: Number(form.protein) || 0,
-        carbohydrates: Number(form.carbohydrates) || 0,
-        fats: Number(form.fats) || 0,
-        fiber: form.fiber === '' ? undefined : Number(form.fiber),
-      },
+      referenceUnit: foodKind === 'composite' ? 'un' : form.referenceUnit,
+      nutrients,
       source: editingFood?.source ?? 'manual',
       createdAt: editingFood?.createdAt ?? now,
       updatedAt: now,
+      kind: foodKind,
+      ingredients: foodKind === 'composite' ? ingredients : undefined,
     }
 
     if (editingFood) {
@@ -129,6 +243,8 @@ function FoodLibraryPage() {
     setFoods(getFoods())
   }
 
+  const recipeNutrients = calculateRecipeNutrients(ingredients)
+
   return (
     <div className={styles.page}>
       <section className={styles.heading}>
@@ -148,12 +264,30 @@ function FoodLibraryPage() {
           <Card>
             <form className={styles.form} onSubmit={handleSubmit}>
               <div className={styles.field}>
-                <label htmlFor="food-name">Nome do alimento</label>
+                <label htmlFor="food-kind">Tipo de cadastro</label>
+                <select
+                  id="food-kind"
+                  value={foodKind}
+                  onChange={(event) =>
+                    setFoodKind(event.target.value as FoodKind)
+                  }
+                >
+                  <option value="simple">Alimento individual</option>
+                  <option value="composite">Receita / alimento composto</option>
+                </select>
+              </div>
+
+              <div className={styles.field}>
+                <label htmlFor="food-name">Nome</label>
                 <input
                   id="food-name"
                   value={form.name}
                   onChange={(event) => updateField('name', event.target.value)}
-                  placeholder="Ex.: Peito de frango"
+                  placeholder={
+                    foodKind === 'composite'
+                      ? 'Ex.: Shake de whey'
+                      : 'Ex.: Peito de frango'
+                  }
                   required
                 />
               </div>
@@ -180,122 +314,360 @@ function FoodLibraryPage() {
                 </div>
               </div>
 
-              <div className={styles.divider} />
+              {foodKind === 'composite' ? (
+                <>
+                  <div className={styles.divider} />
 
-              <div>
-                <h3>Quantidade de referência</h3>
-                <p className={styles.hint}>
-                  Informe a quantidade à qual os valores nutricionais abaixo correspondem.
-                </p>
-              </div>
+                  <section className={styles.ingredientSection}>
+                    <div className={styles.ingredientHeading}>
+                      <div>
+                        <h3>Ingredientes da receita</h3>
+                        <p className={styles.hint}>
+                          Adicione os alimentos e informe a quantidade usada
+                          em cada um.
+                        </p>
+                      </div>
 
-              <div className={styles.formRow}>
-                <div className={styles.field}>
-                  <label htmlFor="food-reference">Quantidade</label>
-                  <input
-                    id="food-reference"
-                    type="number"
-                    min="0.01"
-                    step="any"
-                    value={form.referenceAmount}
-                    onChange={(event) => updateField('referenceAmount', event.target.value)}
-                    required
-                  />
-                </div>
+                      <span className={styles.ingredientCount}>
+                        {ingredients.length}
+                        {' '}
+                        {ingredients.length === 1 ? 'item' : 'itens'}
+                      </span>
+                    </div>
 
-                <div className={styles.field}>
-                  <label htmlFor="food-unit">Unidade</label>
-                  <select
-                    id="food-unit"
-                    value={form.referenceUnit}
-                    onChange={(event) => updateField('referenceUnit', event.target.value)}
-                  >
-                    <option value="g">Gramas (g)</option>
-                    <option value="ml">Mililitros (ml)</option>
-                    <option value="un">Unidade (un)</option>
-                  </select>
-                </div>
-              </div>
+                    {ingredients.length > 0 ? (
+                      <div className={styles.ingredientList}>
+                        {ingredients.map((ingredient) => {
+                          const factor =
+                            ingredient.quantity / ingredient.referenceAmount
 
-              <div className={styles.divider} />
+                          const calories =
+                            ingredient.nutrients.calories * factor
+                          const protein =
+                            ingredient.nutrients.protein * factor
+                          const carbohydrates =
+                            ingredient.nutrients.carbohydrates * factor
+                          const fats =
+                            ingredient.nutrients.fats * factor
 
-              <div>
-                <h3>Informações nutricionais</h3>
-                <p className={styles.hint}>
-                  Valores correspondentes à quantidade de referência.
-                </p>
-              </div>
+                          return (
+                            <div
+                              className={styles.ingredientCard}
+                              key={ingredient.id}
+                            >
+                              <div className={styles.ingredientCardHeader}>
+                                <div className={styles.ingredientInfo}>
+                                  <strong>{ingredient.foodName}</strong>
+                                  {ingredient.brand && (
+                                    <span>{ingredient.brand}</span>
+                                  )}
+                                  <small className={styles.ingredientAmount}>
+                                    {ingredient.quantity} {ingredient.referenceUnit}
+                                  </small>
+                                </div>
 
-              <div className={styles.nutrientGrid}>
-                <div className={styles.field}>
-                  <label htmlFor="food-calories">Calorias (kcal)</label>
-                  <input
-                    id="food-calories"
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={form.calories}
-                    onChange={(event) => updateField('calories', event.target.value)}
-                    placeholder="0"
-                    required
-                  />
-                </div>
+                                <button
+                                  type="button"
+                                  className={styles.ingredientRemoveButton}
+                                  onClick={() =>
+                                    handleRemoveIngredient(ingredient.id)
+                                  }
+                                  aria-label={`Remover ${ingredient.foodName}`}
+                                >
+                                  Remover
+                                </button>
+                              </div>
 
-                <div className={styles.field}>
-                  <label htmlFor="food-protein">Proteínas (g)</label>
-                  <input
-                    id="food-protein"
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={form.protein}
-                    onChange={(event) => updateField('protein', event.target.value)}
-                    placeholder="0"
-                    required
-                  />
-                </div>
+                              <div className={styles.ingredientNutrients}>
+                                <span>
+                                  <strong>{Math.round(calories)}</strong>
+                                  kcal
+                                </span>
+                                <span>
+                                  <strong>{formatNutrient(protein)} g</strong>
+                                  proteína
+                                </span>
+                                <span>
+                                  <strong>{formatNutrient(carbohydrates)} g</strong>
+                                  carboidratos
+                                </span>
+                                <span>
+                                  <strong>{formatNutrient(fats)} g</strong>
+                                  gorduras
+                                </span>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    ) : (
+                      <div className={styles.ingredientEmpty}>
+                        <strong>Nenhum ingrediente adicionado</strong>
+                        <p>
+                          Os alimentos selecionados aparecerão aqui, com suas
+                          quantidades e informações nutricionais.
+                        </p>
+                      </div>
+                    )}
 
-                <div className={styles.field}>
-                  <label htmlFor="food-carbs">Carboidratos (g)</label>
-                  <input
-                    id="food-carbs"
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={form.carbohydrates}
-                    onChange={(event) => updateField('carbohydrates', event.target.value)}
-                    placeholder="0"
-                    required
-                  />
-                </div>
+                    <div className={styles.ingredientComposer}>
+                      <h3>Adicionar ingrediente</h3>
 
-                <div className={styles.field}>
-                  <label htmlFor="food-fats">Gorduras (g)</label>
-                  <input
-                    id="food-fats"
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={form.fats}
-                    onChange={(event) => updateField('fats', event.target.value)}
-                    placeholder="0"
-                    required
-                  />
-                </div>
+                      <div className={styles.formRow}>
+                        <div className={styles.field}>
+                          <label htmlFor="ingredient-food">Alimento</label>
+                          <select
+                            id="ingredient-food"
+                            value={ingredientFoodId}
+                            onChange={(event) =>
+                              setIngredientFoodId(event.target.value)
+                            }
+                          >
+                            <option value="">Selecione um alimento</option>
+                            {availableIngredientFoods.map((food) => (
+                              <option key={food.id} value={food.id}>
+                                {food.name}
+                                {food.brand ? ` — ${food.brand}` : ''}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
 
-                <div className={styles.field}>
-                  <label htmlFor="food-fiber">Fibras (g)</label>
-                  <input
-                    id="food-fiber"
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={form.fiber}
-                    onChange={(event) => updateField('fiber', event.target.value)}
-                    placeholder="Opcional"
-                  />
-                </div>
-              </div>
+                        <div className={styles.field}>
+                          <label htmlFor="ingredient-quantity">
+                            Quantidade
+                            {selectedIngredientFood
+                              ? ` (${selectedIngredientFood.referenceUnit})`
+                              : ''}
+                          </label>
+                          <input
+                            id="ingredient-quantity"
+                            type="number"
+                            min="0.01"
+                            step="any"
+                            value={ingredientQuantity}
+                            onChange={(event) =>
+                              setIngredientQuantity(event.target.value)
+                            }
+                            placeholder="Ex.: 30"
+                          />
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        className={styles.secondaryButton}
+                        onClick={handleAddIngredient}
+                        disabled={
+                          !selectedIngredientFood ||
+                          !Number.isFinite(Number(ingredientQuantity)) ||
+                          Number(ingredientQuantity) <= 0
+                        }
+                      >
+                        + Adicionar ingrediente
+                      </button>
+                    </div>
+
+                    {ingredients.length > 0 && (
+                      <div className={styles.recipeSummary}>
+                        <div className={styles.recipeSummaryHeading}>
+                          <div>
+                            <span className={styles.eyebrow}>
+                              RESUMO NUTRICIONAL
+                            </span>
+                            <h3>Total da preparação</h3>
+                          </div>
+                          <strong className={styles.recipeCalories}>
+                            {Math.round(recipeNutrients.calories)} kcal
+                          </strong>
+                        </div>
+
+                        <div className={styles.recipeSummaryGrid}>
+                          <div className={styles.recipeMacro}>
+                            <strong className={styles.recipeMacroValue}>
+                              {formatNutrient(recipeNutrients.protein)} g
+                            </strong>
+                            <span className={styles.recipeMacroLabel}>
+                              Proteínas
+                            </span>
+                          </div>
+
+                          <div className={styles.recipeMacro}>
+                            <strong className={styles.recipeMacroValue}>
+                              {formatNutrient(recipeNutrients.carbohydrates)} g
+                            </strong>
+                            <span className={styles.recipeMacroLabel}>
+                              Carboidratos
+                            </span>
+                          </div>
+
+                          <div className={styles.recipeMacro}>
+                            <strong className={styles.recipeMacroValue}>
+                              {formatNutrient(recipeNutrients.fats)} g
+                            </strong>
+                            <span className={styles.recipeMacroLabel}>
+                              Gorduras
+                            </span>
+                          </div>
+
+                          {recipeNutrients.fiber !== undefined && (
+                            <div className={styles.recipeMacro}>
+                              <strong className={styles.recipeMacroValue}>
+                                {formatNutrient(recipeNutrients.fiber)} g
+                              </strong>
+                              <span className={styles.recipeMacroLabel}>
+                                Fibras
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        <p className={styles.recipeSummaryNote}>
+                          Os valores representam todos os ingredientes
+                          adicionados à preparação.
+                        </p>
+                      </div>
+                    )}
+                  </section>
+                </>
+              ) : (
+                <>
+                  <div className={styles.divider} />
+
+                  <div>
+                    <h3>Quantidade de referência</h3>
+                    <p className={styles.hint}>
+                      Informe a quantidade à qual os valores nutricionais
+                      correspondem.
+                    </p>
+                  </div>
+
+                  <div className={styles.formRow}>
+                    <div className={styles.field}>
+                      <label htmlFor="food-reference">Quantidade</label>
+                      <input
+                        id="food-reference"
+                        type="number"
+                        min="0.01"
+                        step="any"
+                        value={form.referenceAmount}
+                        onChange={(event) =>
+                          updateField('referenceAmount', event.target.value)
+                        }
+                        required
+                      />
+                    </div>
+
+                    <div className={styles.field}>
+                      <label htmlFor="food-unit">Unidade</label>
+                      <select
+                        id="food-unit"
+                        value={form.referenceUnit}
+                        onChange={(event) =>
+                          updateField(
+                            'referenceUnit',
+                            event.target.value as FoodUnit,
+                          )
+                        }
+                      >
+                        <option value="g">Gramas (g)</option>
+                        <option value="ml">Mililitros (ml)</option>
+                        <option value="un">Unidade (un)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className={styles.divider} />
+
+                  <div>
+                    <h3>Informações nutricionais</h3>
+                    <p className={styles.hint}>
+                      Valores correspondentes à quantidade de referência.
+                    </p>
+                  </div>
+
+                  <div className={styles.nutrientGrid}>
+                    <div className={styles.field}>
+                      <label htmlFor="food-calories">Calorias (kcal)</label>
+                      <input
+                        id="food-calories"
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={form.calories}
+                        onChange={(event) =>
+                          updateField('calories', event.target.value)
+                        }
+                        placeholder="0"
+                        required
+                      />
+                    </div>
+
+                    <div className={styles.field}>
+                      <label htmlFor="food-protein">Proteínas (g)</label>
+                      <input
+                        id="food-protein"
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={form.protein}
+                        onChange={(event) =>
+                          updateField('protein', event.target.value)
+                        }
+                        placeholder="0"
+                        required
+                      />
+                    </div>
+
+                    <div className={styles.field}>
+                      <label htmlFor="food-carbs">Carboidratos (g)</label>
+                      <input
+                        id="food-carbs"
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={form.carbohydrates}
+                        onChange={(event) =>
+                          updateField('carbohydrates', event.target.value)
+                        }
+                        placeholder="0"
+                        required
+                      />
+                    </div>
+
+                    <div className={styles.field}>
+                      <label htmlFor="food-fats">Gorduras (g)</label>
+                      <input
+                        id="food-fats"
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={form.fats}
+                        onChange={(event) =>
+                          updateField('fats', event.target.value)
+                        }
+                        placeholder="0"
+                        required
+                      />
+                    </div>
+
+                    <div className={styles.field}>
+                      <label htmlFor="food-fiber">Fibras (g)</label>
+                      <input
+                        id="food-fiber"
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={form.fiber}
+                        onChange={(event) =>
+                          updateField('fiber', event.target.value)
+                        }
+                        placeholder="Opcional"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
 
               <div className={styles.formActions}>
                 <button
@@ -306,7 +678,11 @@ function FoodLibraryPage() {
                   Cancelar
                 </button>
 
-                <button type="submit" className={styles.primaryButton}>
+                <button
+                  type="submit"
+                  className={styles.primaryButton}
+                  disabled={foodKind === 'composite' && ingredients.length === 0}
+                >
                   {editingFood ? 'Salvar alterações' : 'Cadastrar alimento'}
                 </button>
               </div>
@@ -314,77 +690,78 @@ function FoodLibraryPage() {
           </Card>
         </section>
       ) : (
-        <>
-          <section className={styles.section}>
-            <div className={styles.toolbar}>
-              <SectionHeader title={`Alimentos (${foods.length})`} />
-              <button
-                type="button"
-                className={styles.primaryButton}
-                onClick={openNewFoodForm}
-              >
-                + Adicionar
-              </button>
-            </div>
+        <section className={styles.section}>
+          <div className={styles.toolbar}>
+            <SectionHeader title={`Alimentos (${foods.length})`} />
+            <button
+              type="button"
+              className={styles.primaryButton}
+              onClick={openNewFoodForm}
+            >
+              + Adicionar
+            </button>
+          </div>
 
-            <input
-              className={styles.search}
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Buscar alimento ou marca..."
-              aria-label="Buscar alimentos"
-            />
+          <input
+            className={styles.search}
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Buscar alimento ou marca..."
+            aria-label="Buscar alimentos"
+          />
 
-            <div className={styles.foodList}>
-              {filteredFoods.length > 0 ? (
-                filteredFoods.map((food) => (
-                  <Card key={food.id}>
-                    <div className={styles.foodItem}>
-                      <div className={styles.foodInfo}>
-                        <strong>{food.name}</strong>
-                        {food.brand && <span>{food.brand}</span>}
-                        <small>
-                          {food.referenceAmount} {food.referenceUnit} ·{' '}
-                          {food.nutrients.calories} kcal
-                        </small>
-                      </div>
-
-                      <div className={styles.foodActions}>
-                        <button
-                          type="button"
-                          onClick={() => openEditFoodForm(food)}
-                        >
-                          Editar
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.deleteButton}
-                          onClick={() => handleDelete(food)}
-                        >
-                          Excluir
-                        </button>
-                      </div>
+          <div className={styles.foodList}>
+            {filteredFoods.length > 0 ? (
+              filteredFoods.map((food) => (
+                <Card key={food.id}>
+                  <div className={styles.foodItem}>
+                    <div className={styles.foodInfo}>
+                      <strong>{food.name}</strong>
+                      {food.brand && <span>{food.brand}</span>}
+                      <small>
+                        {food.kind === 'composite' ? 'Receita · ' : ''}
+                        {food.referenceAmount} {food.referenceUnit} ·{' '}
+                        {food.nutrients.calories.toFixed(0)} kcal
+                      </small>
                     </div>
-                  </Card>
-                ))
-              ) : (
-                <Card>
-                  <div className={styles.emptyState}>
-                    <strong>
-                      {search ? 'Nenhum alimento encontrado' : 'Sua biblioteca está vazia'}
-                    </strong>
-                    <p>
-                      {search
-                        ? 'Tente buscar por outro nome ou marca.'
-                        : 'Adicione seu primeiro alimento para começar.'}
-                    </p>
+
+                    <div className={styles.foodActions}>
+                      <button
+                        type="button"
+                        onClick={() => openEditFoodForm(food)}
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.deleteButton}
+                        onClick={() => handleDelete(food)}
+                      >
+                        Excluir
+                      </button>
+                    </div>
                   </div>
                 </Card>
-              )}
-            </div>
-          </section>
-        </>
+              ))
+            ) : (
+              <Card>
+                <div className={styles.emptyState}>
+                  <strong>
+                    {search
+                      ? 'Nenhum alimento encontrado'
+                      : 'Sua biblioteca está vazia'}
+                  </strong>
+                  <p>
+                    {search
+                      ? 'Tente buscar por outro nome ou marca.'
+                      : 'Adicione seu primeiro alimento para começar.'}
+                  </p>
+                </div>
+              </Card>
+            )}
+          </div>
+        </section>
       )}
     </div>
   )

@@ -194,6 +194,194 @@
   color: var(--color-text);
 }
 
+.ingredientSection {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ingredientHeading,
+.recipeSummaryHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ingredientHeading h3,
+.recipeSummaryHeading h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.ingredientCount {
+  flex-shrink: 0;
+  padding: 5px 9px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ingredientList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ingredientCard {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.ingredientCardHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ingredientInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ingredientInfo strong {
+  font-size: 14px;
+}
+
+.ingredientInfo span,
+.ingredientInfo small {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.ingredientAmount {
+  font-weight: 700;
+}
+
+.ingredientRemoveButton {
+  flex-shrink: 0;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ingredientRemoveButton:hover {
+  color: var(--color-text);
+}
+
+.ingredientNutrients {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 11px;
+  border-top: 1px solid var(--color-border);
+}
+
+.ingredientNutrients span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+
+.ingredientNutrients strong {
+  color: var(--color-text);
+  font-size: 12px;
+}
+
+.ingredientEmpty {
+  padding: 20px 14px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.ingredientEmpty strong {
+  font-size: 13px;
+}
+
+.ingredientEmpty p {
+  max-width: 300px;
+  margin: 6px auto 0;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.ingredientComposer {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 15px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.ingredientComposer h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.recipeSummary {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.recipeCalories {
+  flex-shrink: 0;
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+
+.recipeSummaryGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.recipeMacro {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.recipeMacroValue {
+  font-size: 15px;
+}
+
+.recipeMacroLabel {
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+
+.recipeSummaryNote {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 @media (max-width: 500px) {
   .page {
     gap: 24px;
@@ -218,5 +406,23 @@
   .primaryButton,
   .secondaryButton {
     padding: 10px 12px;
+  }
+
+    .ingredientNutrients {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 12px;
+  }
+
+  .recipeSummaryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+
+  .recipeSummaryHeading {
+    align-items: flex-start;
+  }
+
+  .recipeCalories {
+    font-size: 17px;
   }
 }
