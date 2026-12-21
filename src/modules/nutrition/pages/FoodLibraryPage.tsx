@@ -71,6 +71,7 @@ function formatNutrient(value: number) {
 function FoodLibraryPage() {
   const [foods, setFoods] = useState<Food[]>(() => getFoods())
   const [search, setSearch] = useState('')
+  const [foodFilter, setFoodFilter] = useState<'all' | 'simple' | 'composite'>('all')
   const [form, setForm] = useState(emptyForm)
   const [editingFood, setEditingFood] = useState<Food | null>(null)
   const [showForm, setShowForm] = useState(false)
@@ -80,13 +81,25 @@ function FoodLibraryPage() {
   const [ingredientFoodId, setIngredientFoodId] = useState('')
   const [ingredientQuantity, setIngredientQuantity] = useState('')
 
-  const filteredFoods = foods.filter((food) => {
-    const term = search.toLowerCase()
+  const normalizeText = (value: string) =>
+  value
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
 
-    return (
-      food.name.toLowerCase().includes(term) ||
-      food.brand?.toLowerCase().includes(term)
-    )
+  const filteredFoods = foods.filter((food) => {
+    const term = normalizeText(search)
+    const kind = food.kind ?? 'simple'
+
+    const matchesSearch =
+      normalizeText(food.name).includes(term) ||
+      normalizeText(food.brand ?? '').includes(term)
+
+    const matchesFilter =
+      foodFilter === 'all' || kind === foodFilter
+
+    return matchesSearch && matchesFilter
   })
 
   const availableIngredientFoods = foods.filter(
@@ -711,6 +724,48 @@ function FoodLibraryPage() {
             aria-label="Buscar alimentos"
           />
 
+          <div className={styles.filters} aria-label="Filtrar biblioteca">
+            <button
+              type="button"
+              className={`${styles.filterButton} ${
+                foodFilter === 'all' ? styles.activeFilter : ''
+              }`}
+              aria-pressed={foodFilter === 'all'}
+              onClick={() => setFoodFilter('all')}
+            >
+              Todos
+              <span>{foods.length}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`${styles.filterButton} ${
+                foodFilter === 'simple' ? styles.activeFilter : ''
+              }`}
+              aria-pressed={foodFilter === 'simple'}
+              onClick={() => setFoodFilter('simple')}
+            >
+              Alimentos
+              <span>
+                {foods.filter((food) => (food.kind ?? 'simple') === 'simple').length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={`${styles.filterButton} ${
+                foodFilter === 'composite' ? styles.activeFilter : ''
+              }`}
+              aria-pressed={foodFilter === 'composite'}
+              onClick={() => setFoodFilter('composite')}
+            >
+              Receitas
+              <span>
+                {foods.filter((food) => food.kind === 'composite').length}
+              </span>
+            </button>
+          </div>
+
           <div className={styles.foodList}>
             {filteredFoods.length > 0 ? (
               filteredFoods.map((food) => (
@@ -748,14 +803,10 @@ function FoodLibraryPage() {
               <Card>
                 <div className={styles.emptyState}>
                   <strong>
-                    {search
-                      ? 'Nenhum alimento encontrado'
-                      : 'Sua biblioteca está vazia'}
+                    {foods.length === 0 ? 'Sua biblioteca está vazia' : 'Nenhum resultado encontrado'}
                   </strong>
                   <p>
-                    {search
-                      ? 'Tente buscar por outro nome ou marca.'
-                      : 'Adicione seu primeiro alimento para começar.'}
+                    {foods.length === 0 ? 'Adicione seu primeiro alimento para começar.' : 'Tente alterar a busca ou selecionar outro filtro.'}
                   </p>
                 </div>
               </Card>
