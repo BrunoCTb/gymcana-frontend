@@ -431,6 +431,66 @@
   opacity: 1;
 }
 
+.libraryControls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgb(0 0 0 / 65%);
+  backdrop-filter: blur(4px);
+}
+
+.confirmModal {
+  width: 100%;
+  max-width: 420px;
+  padding: 24px;
+  border: 1px solid var(--border-color, #333);
+  border-radius: 16px;
+  background: var(--card-background, #1c1c1c);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 30%);
+  animation: modalAppear 0.18s ease-out;
+}
+
+.confirmModal h2 {
+  margin: 10px 0;
+  font-size: 1.3rem;
+}
+
+.confirmModal p {
+  margin: 0;
+  color: var(--text-secondary, #999);
+  line-height: 1.6;
+}
+
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+@keyframes modalAppear {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @media (max-width: 500px) {
   .filters {
     gap: 6px;
@@ -483,5 +543,22 @@
 
   .recipeCalories {
     font-size: 17px;
+  }
+
+   .libraryControls {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .confirmModal {
+    padding: 20px;
+  }
+
+  .modalActions {
+    flex-direction: column-reverse;
+  }
+
+  .modalActions button {
+    width: 100%;
   }
 }

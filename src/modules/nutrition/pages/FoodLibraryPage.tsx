@@ -76,6 +76,15 @@ function FoodLibraryPage() {
   const [editingFood, setEditingFood] = useState<Food | null>(null)
   const [showForm, setShowForm] = useState(false)
 
+  const [categoryFilter, setCategoryFilter] = useState('all')
+
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'name-asc' | 'name-desc' | 'category'>('newest')
+
+  const [pendingAction, setPendingAction] = useState<{
+    type: 'duplicate' | 'delete'
+    food: Food
+  } | null>(null)
+
   const [foodKind, setFoodKind] = useState<FoodKind>('simple')
   const [ingredients, setIngredients] = useState<FoodIngredient[]>([])
   const [ingredientFoodId, setIngredientFoodId] = useState('')
@@ -88,19 +97,54 @@ function FoodLibraryPage() {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
 
-  const filteredFoods = foods.filter((food) => {
-    const term = normalizeText(search)
-    const kind = food.kind ?? 'simple'
+  const categories = [
+    ...new Set(
+      foods
+        .map((food) => food.category?.trim())
+        .filter((category): category is string => Boolean(category)),
+    ),
+  ].sort((a, b) => a.localeCompare(b, 'pt-BR'))
 
-    const matchesSearch =
-      normalizeText(food.name).includes(term) ||
-      normalizeText(food.brand ?? '').includes(term)
+  const filteredFoods = foods
+    .filter((food) => {
+      const term = normalizeText(search)
+      const kind = food.kind ?? 'simple'
 
-    const matchesFilter =
-      foodFilter === 'all' || kind === foodFilter
+      const matchesSearch =
+        normalizeText(food.name).includes(term) ||
+        normalizeText(food.brand ?? '').includes(term)
 
-    return matchesSearch && matchesFilter
-  })
+      const matchesFilter =
+        foodFilter === 'all' || kind === foodFilter
+
+      const matchesCategory =
+        categoryFilter === 'all' ||
+        food.category?.trim() === categoryFilter
+
+      return matchesSearch && matchesFilter && matchesCategory
+    })
+    .sort((a, b) => {
+      switch (sortOrder) {
+        case 'oldest':
+          return Date.parse(a.createdAt) - Date.parse(b.createdAt)
+
+        case 'name-asc':
+          return a.name.localeCompare(b.name, 'pt-BR')
+
+        case 'name-desc':
+          return b.name.localeCompare(a.name, 'pt-BR')
+
+        case 'category':
+          return (a.category ?? 'Sem categoria').localeCompare(
+            b.category ?? 'Sem categoria',
+            'pt-BR',
+          )
+
+        case 'newest':
+        default:
+          return Date.parse(b.createdAt) - Date.parse(a.createdAt)
+      }
+    })
 
   const availableIngredientFoods = foods.filter(
     (food) => food.id !== editingFood?.id,
@@ -245,15 +289,47 @@ function FoodLibraryPage() {
     closeForm()
   }
 
-  function handleDelete(food: Food) {
-    const confirmed = window.confirm(
-      `Deseja excluir "${food.name}" da biblioteca?`,
-    )
+  function handleConfirmAction() {
+    if (!pendingAction) return
 
-    if (!confirmed) return
+    const { type, food } = pendingAction
 
-    deleteFood(food.id)
+    if (type === 'delete') {
+      deleteFood(food.id)
+    } else {
+      const existingNames = new Set(
+        foods.map((item) => normalizeText(item.name)),
+      )
+
+      let duplicatedName = `${food.name} (cópia)`
+      let copyNumber = 2
+
+      while (existingNames.has(normalizeText(duplicatedName))) {
+        duplicatedName = `${food.name} (cópia ${copyNumber})`
+        copyNumber += 1
+      }
+
+      const now = new Date().toISOString()
+
+      const duplicatedFood: Food = {
+        ...food,
+        id: crypto.randomUUID(),
+        name: duplicatedName,
+        nutrients: { ...food.nutrients },
+        createdAt: now,
+        updatedAt: now,
+        ingredients: food.ingredients?.map((ingredient) => ({
+          ...ingredient,
+          id: crypto.randomUUID(),
+          nutrients: { ...ingredient.nutrients },
+        })),
+      }
+
+      addFood(duplicatedFood)
+    }
+
     setFoods(getFoods())
+    setPendingAction(null)
   }
 
   const recipeNutrients = calculateRecipeNutrients(ingredients)
@@ -766,6 +842,44 @@ function FoodLibraryPage() {
             </button>
           </div>
 
+          <div className={styles.libraryControls}>
+            <div className={styles.field}>
+              <label htmlFor="category-filter">Categoria</label>
+              <select
+                id="category-filter"
+                value={categoryFilter}
+                onChange={(event) => setCategoryFilter(event.target.value)}
+              >
+                <option value="all">Todas as categorias</option>
+
+                {categories.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="food-sort">Ordenar por</label>
+              <select
+                id="food-sort"
+                value={sortOrder}
+                onChange={(event) =>
+                  setSortOrder(
+                    event.target.value as typeof sortOrder,
+                  )
+                }
+              >
+                <option value="newest">Mais recentes</option>
+                <option value="oldest">Mais antigos</option>
+                <option value="name-asc">Nome: A–Z</option>
+                <option value="name-desc">Nome: Z–A</option>
+                <option value="category">Categoria: A–Z</option>
+              </select>
+            </div>
+          </div>
+
           <div className={styles.foodList}>
             {filteredFoods.length > 0 ? (
               filteredFoods.map((food) => (
@@ -784,14 +898,22 @@ function FoodLibraryPage() {
                     <div className={styles.foodActions}>
                       <button
                         type="button"
+                        onClick={() => setPendingAction({ type: 'duplicate', food })}
+                      >
+                        Duplicar
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => openEditFoodForm(food)}
                       >
                         Editar
                       </button>
+
                       <button
                         type="button"
                         className={styles.deleteButton}
-                        onClick={() => handleDelete(food)}
+                        onClick={() => setPendingAction({ type: 'delete', food })}
                       >
                         Excluir
                       </button>
@@ -813,6 +935,57 @@ function FoodLibraryPage() {
             )}
           </div>
         </section>
+      )}
+
+       {pendingAction && (
+        <div className={styles.modalBackdrop}>
+          <div
+            className={styles.confirmModal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirm-title"
+          >
+            <span className={styles.eyebrow}>
+              CONFIRMAÇÃO
+            </span>
+
+            <h2 id="confirm-title">
+              {pendingAction.type === 'delete'
+                ? 'Excluir item?'
+                : 'Duplicar item?'}
+            </h2>
+
+            <p>
+              {pendingAction.type === 'delete'
+                ? `Deseja excluir "${pendingAction.food.name}" da biblioteca? Essa ação não poderá ser desfeita.`
+                : `Deseja criar uma cópia de "${pendingAction.food.name}"? O original será mantido.`}
+            </p>
+
+            <div className={styles.modalActions}>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={() => setPendingAction(null)}
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="button"
+                className={
+                  pendingAction.type === 'delete'
+                    ? styles.deleteButton
+                    : styles.primaryButton
+                }
+                onClick={handleConfirmAction}
+              >
+                {pendingAction.type === 'delete'
+                  ? 'Excluir'
+                  : 'Duplicar'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )
