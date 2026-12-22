@@ -23,6 +23,14 @@ const defaultMealTemplates: MealTemplate[] = [
   { id: 'default-dinner', name: 'Jantar', time: '20:00' },
 ]
 
+function generateId(): string {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return generateId()
+  }
+
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`
+}
+
 // modelos de refeições
 export function getMealTemplates(): MealTemplate[] {
   const saved = localStorage.getItem(MEAL_TEMPLATES_KEY)
@@ -88,7 +96,7 @@ export function addMealFood(
   if (!meal) return
 
   const mealFood: MealFood = {
-    id: crypto.randomUUID(),
+    id: generateId(),
     foodId: food.id,
     foodName: food.name,
     brand: food.brand,
@@ -405,7 +413,7 @@ function synchronizeDay(
         !excludedIds.has(template.id),
     )
     .map((template) => ({
-      id: crypto.randomUUID(),
+      id: generateId(),
       templateId: template.id,
       name: template.name,
       time: template.time,
