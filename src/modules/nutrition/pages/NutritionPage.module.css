@@ -571,7 +571,76 @@
   line-height: 1.5;
 }
 
-/* Responsividade */
+/* Estado e ações das refeições */
+
+.draftStatus,
+.confirmedStatus {
+  display: inline-flex;
+  align-self: flex-start;
+  width: fit-content;
+  margin-top: 3px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 10px !important;
+  font-weight: 700;
+}
+
+.draftStatus {
+  background: color-mix(
+    in srgb,
+    var(--color-primary) 12%,
+    var(--color-surface)
+  );
+  color: var(--color-primary) !important;
+}
+
+.confirmedStatus {
+  background: var(--color-surface-elevated);
+  color: var(--color-text-muted) !important;
+}
+
+.mealActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.mealActions > span {
+  color: var(--color-text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.confirmMealButton,
+.correctionButton {
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-elevated);
+  color: var(--color-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.confirmMealButton {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: white;
+}
+
+.confirmMealButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.correctionButton:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
 
 @media (max-width: 500px) {
   .page {

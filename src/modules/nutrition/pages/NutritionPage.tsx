@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import { Link } from 'react-router'
 import Card from '../../../components/ui/Card'
@@ -6,6 +5,7 @@ import SectionHeader from '../../../components/ui/SectionHeader'
 import {
   addMeal,
   addMealFood,
+  confirmMeal,
   deleteMealFood,
   getDailyNutrition,
   getFoods,
@@ -92,6 +92,7 @@ function NutritionPage() {
   const [foodSearch, setFoodSearch] = useState('')
   const [selectedFoodId, setSelectedFoodId] = useState('')
   const [newFoodQuantity, setNewFoodQuantity] = useState('')
+  const [correctionMealId, setCorrectionMealId] = useState<string | null>(null)
 
   const [editingFoodId, setEditingFoodId] = useState<string | null>(null)
   const [editedQuantity, setEditedQuantity] = useState('')
@@ -121,6 +122,7 @@ function NutritionPage() {
     setDailyNutrition(getDailyNutrition(date))
     setAddingFoodMealId(null)
     setEditingFoodId(null)
+    setCorrectionMealId(null)
   }
 
   function handleAddMeal() {
@@ -190,6 +192,18 @@ function NutritionPage() {
 
   function handleDeleteFood(mealId: string, foodId: string) {
     deleteMealFood(selectedDate, mealId, foodId)
+    refreshDay()
+  }
+
+  function handleConfirmMeal(mealId: string) {
+    confirmMeal(selectedDate, mealId)
+    refreshDay()
+  }
+
+  function handleFinishCorrection() {
+    setCorrectionMealId(null)
+    setEditingFoodId(null)
+    setAddingFoodMealId(null)
     refreshDay()
   }
 
@@ -375,6 +389,10 @@ function NutritionPage() {
                 },
               )
 
+              const isConfirmed = meal.status !== 'draft'
+              const isCorrecting = correctionMealId === meal.id
+              const canEdit = !isConfirmed || isCorrecting
+
               return (
                 <Card key={meal.id}>
                   <div className={styles.mealButton}>
@@ -383,6 +401,15 @@ function NutritionPage() {
                       <span>
                         {meal.time || 'Sem horário'} · {meal.foods.length}{' '}
                         {meal.foods.length === 1 ? 'alimento' : 'alimentos'}
+                      </span>
+                      <span
+                        className={
+                          isConfirmed
+                            ? styles.confirmedStatus
+                            : styles.draftStatus
+                        }
+                      >
+                        {isConfirmed ? 'Consumo confirmado' : 'Em montagem'}
                       </span>
                     </div>
 
@@ -455,24 +482,27 @@ function NutritionPage() {
                                 </div>
                               ) : (
                                 <>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setEditingFoodId(food.id)
-                                      setEditedQuantity(String(food.quantity))
-                                      setAddingFoodMealId(null)
-                                    }}
-                                  >
-                                    Editar
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleDeleteFood(meal.id, food.id)
-                                    }
-                                  >
-                                    Remover
-                                  </button>
+                                  {canEdit && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setEditingFoodId(food.id)
+                                          setEditedQuantity(String(food.quantity))
+                                          setAddingFoodMealId(null)
+                                        }}
+                                      >
+                                        Editar
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteFood(meal.id, food.id)}
+                                      >
+                                        Remover
+                                      </button>
+                                    </>
+                                  )}
                                 </>
                               )}
                             </div>
@@ -482,7 +512,7 @@ function NutritionPage() {
                     </div>
                   )}
 
-                  {addingFoodMealId === meal.id ? (
+                  {canEdit && addingFoodMealId === meal.id ? (
                     <div className={styles.addFoodPanel}>
                       <h3>Adicionar alimento</h3>
 
@@ -570,20 +600,61 @@ function NutritionPage() {
                         >
                           Adicionar à refeição
                         </button>
+
                         <button type="button" onClick={closeAddFood}>
                           Cancelar
                         </button>
                       </div>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      className={styles.addFoodButton}
-                      onClick={() => openAddFood(meal.id)}
-                    >
-                      + Adicionar alimento
-                    </button>
-                  )}
+                      </div>
+                      ) : (
+                        canEdit && (
+                          <button
+                            type="button"
+                            className={styles.addFoodButton}
+                            onClick={() => openAddFood(meal.id)}
+                          >
+                            + Adicionar alimento
+                          </button>
+                        )
+                      )}
+                      {!isConfirmed ? (
+                        <div className={styles.mealActions}>
+                          <button
+                            type="button"
+                            className={styles.confirmMealButton}
+                            onClick={() => handleConfirmMeal(meal.id)}
+                            disabled={meal.foods.length === 0}
+                          >
+                            Confirmar refeição
+                          </button>
+                          <span>
+                            Os alimentos só entram no consumo após a confirmação.
+                          </span>
+                        </div>
+                      ) : isCorrecting ? (
+                        <div className={styles.mealActions}>
+                          <button
+                            type="button"
+                            className={styles.confirmMealButton}
+                            onClick={handleFinishCorrection}
+                          >
+                            Finalizar correção
+                          </button>
+                          <span>
+                            As alterações estão sendo aplicadas ao registro confirmado.
+                          </span>
+                        </div>
+                      ) : (
+                        <div className={styles.mealActions}>
+                          <button
+                            type="button"
+                            className={styles.correctionButton}
+                            onClick={() => setCorrectionMealId(meal.id)}
+                          >
+                            Corrigir registro
+                          </button>
+                        </div>
+                      )}
                 </Card>
               )
             })

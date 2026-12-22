@@ -1,11 +1,9 @@
 
 export type FoodUnit = 'g' | 'ml' | 'un'
 
-export type FoodSource =
-	| 'manual'
-	| 'external'
-	| 'generic'
+export type MealStatus = 'draft' | 'confirmed'
 
+export type FoodSource = | 'manual' | 'external' | 'generic'
 
 export type FoodNutrients = {
 	calories: number
@@ -77,6 +75,7 @@ export type Meal = {
   templateId?: string
   name: string
   time?: string
+  status?: MealStatus
   foods: MealFood[]
   customized?: boolean
 }

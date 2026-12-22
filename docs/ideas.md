@@ -48,3 +48,33 @@
 - Funcional.
 
 **Possível expansão:** Recomendações inteligentes com IA.
+
+---
+
+## 4. Conversor de peso para unidade (e medidas caseiras)
+**Status:** Ideia / Planejamento
+
+**Objetivo:** Converter automaticamente alimentos cadastrados por peso (ex.: 100 g) para unidades ou porções práticas (ex.: 1 pão francês de 50 g ou 1 pão sem miolo de 30 g), recalculando calorias e macros na hora.
+
+**Critérios:**
+- Cadastro de peso médio por unidade e variações de preparo (ex.: inteiro vs. sem miolo).
+- Conversão bidirecional rápida entre gramas/ml e unidades na montagem da refeição.
+- Recálculo proporcional automático de calorias, carboidratos, proteínas, gorduras, fibras e sódio.
+- Suporte a ajustes manuais quando a unidade real na balança fugir do peso padrão (ex.: pão de 60 g).
+
+**Possível expansão:** Ajuste automático da média de peso por unidade com base nas pesagens registradas pelo usuário.
+
+---
+
+## 5. Registro automático e edição manual de data e hora (datetime)
+**Status:** Ideia / Planejamento
+
+**Objetivo:** Preencher automaticamente a data e a hora exatas no momento em que o alimento é registrado, permitindo que o usuário edite esse valor manualmente quando esquecer de lançar na hora.
+
+**Critérios:**
+- Preenchimento automático do `datetime` usando a data e a hora atuais do dispositivo no fuso horário local.
+- Opção simples para editar data e hora antes de salvar ou em registros já lançados.
+- Alocação automática do registro no dia e na refeição correspondentes quando a data ou a hora for alterada.
+- Validação para evitar datas inválidas ou registros acidentais no futuro.
+
+**Possível expansão:** Sugestão automática da refeição (ex.: café da manhã, almoço, jantar) com base no horário informado e nos padrões de rotina do usuário.

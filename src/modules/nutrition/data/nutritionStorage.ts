@@ -99,9 +99,12 @@ export function addMealFood(
   }
 
   updateMeal(date, {
-    ...meal,
-    foods: [...meal.foods, mealFood],
-  })
+  ...meal,
+  status:
+    meal.status ??
+    (meal.foods.length > 0 ? 'confirmed' : 'draft'),
+  foods: [...meal.foods, mealFood],
+})
 }
 
 export function updateMealFoodQuantity(
@@ -267,7 +270,13 @@ export function addMeal(date: string, meal: Meal) {
 
   saveDailyNutrition({
     ...day,
-    meals: [...day.meals, meal],
+    meals: [
+      ...day.meals,
+      {
+        ...meal,
+        status: 'draft',
+      },
+    ],
   })
 }
 
@@ -317,6 +326,18 @@ export function deleteMeal(date: string, mealId: string) {
   })
 }
 
+export function confirmMeal(date: string, mealId: string) {
+  const day = getDailyNutrition(date)
+
+  const meal = day.meals.find((item) => item.id === mealId)
+
+  if (!meal || meal.foods.length === 0) return
+
+  updateMeal(date, {
+    ...meal,
+    status: 'confirmed',
+  })
+}
 
 function getLocalDate() {
   const now = new Date()
@@ -364,8 +385,15 @@ function synchronizeDay(
     }]
   })
 
+  const normalizedMeals = meals.map((meal) => ({
+    ...meal,
+    status: meal.status ?? (
+      meal.foods.length > 0 ? 'confirmed' : 'draft'
+    ),
+  }))
+
   const existingTemplateIds = new Set(
-    meals
+    normalizedMeals
       .map((meal) => meal.templateId)
       .filter((id): id is string => Boolean(id)),
   )
@@ -382,10 +410,11 @@ function synchronizeDay(
       name: template.name,
       time: template.time,
       foods: [],
+      status: 'draft',
     }))
 
   return {
     ...day,
-    meals: [...meals, ...newMeals],
+      meals: [...normalizedMeals, ...newMeals],
   }
 }
