@@ -78,3 +78,23 @@
 - Validação para evitar datas inválidas ou registros acidentais no futuro.
 
 **Possível expansão:** Sugestão automática da refeição (ex.: café da manhã, almoço, jantar) com base no horário informado e nos padrões de rotina do usuário.
+
+---
+
+
+## 6. Meta vigente e horário de consumo no histórico de dieta
+
+**Status:** Ideia / Planejamento  
+
+**Objetivo:**  
+Exibir no histórico de dieta a meta calórica e de macros que estava ativa naquele dia ou período — permitindo ver se foi batida e o percentual de progresso — usando o horário real em que a refeição foi consumida (em vez do horário de cadastro).  
+
+**Critérios:**
+- Salvar um retrato (*snapshot*) ou vigência da meta por data/período, evitando que mudanças futuras alterem o resultado de dias antigos.
+- Exibir no histórico o comparativo entre consumido vs. meta vigente (saldo restante/excedente e progresso em calorias e macros).
+- Consolidar o dia e ordenar as refeições pelo horário de consumo (`consumedAt`), alinhado à regra de data/hora automática com edição manual (Ideia 5).
+- Indicar visualmente se o registro ainda usa horário padrão de criação ou se depende da conclusão da Ideia 5.
+
+**Possível expansão:**  
+Resumo semanal/mensal mostrando a taxa de aderência (quantos dias bateram a meta de calorias e proteína dentro da faixa definida).
+

@@ -23,9 +23,12 @@ const defaultMealTemplates: MealTemplate[] = [
   { id: 'default-dinner', name: 'Jantar', time: '20:00' },
 ]
 
-function generateId(): string {
-  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-    return generateId()
+export function generateId(): string {
+  if (
+    typeof crypto !== 'undefined' &&
+    typeof crypto.randomUUID === 'function'
+  ) {
+    return crypto.randomUUID()
   }
 
   return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`
@@ -251,6 +254,25 @@ export function getDailyNutrition(date: string): DailyNutrition {
   saveDailyNutrition(day)
 
   return day
+}
+
+export function getNutritionHistory(): DailyNutrition[] {
+  const days: DailyNutrition[] = JSON.parse(
+    localStorage.getItem(DAILY_KEY) ?? '[]',
+  )
+
+  const today = getLocalDate()
+
+  return days
+    .filter((day) => day.date <= today)
+    .map((day) => ({
+      ...day,
+      meals: day.meals.filter(
+        (meal) => meal.status !== 'draft',
+      ),
+    }))
+    .filter((day) => day.meals.length > 0)
+    .sort((a, b) => b.date.localeCompare(a.date))
 }
 
 export function saveDailyNutrition(updatedDay: DailyNutrition) {

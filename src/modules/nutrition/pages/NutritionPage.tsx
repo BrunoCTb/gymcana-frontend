@@ -7,9 +7,11 @@ import {
   addMealFood,
   confirmMeal,
   deleteMealFood,
+  generateId,
   getDailyNutrition,
   getFoods,
   getNutritionGoals,
+  getNutritionHistory,
   updateMealFoodQuantity,
 } from '../data/nutritionStorage'
 import type {
@@ -97,6 +99,11 @@ function NutritionPage() {
   const [editingFoodId, setEditingFoodId] = useState<string | null>(null)
   const [editedQuantity, setEditedQuantity] = useState('')
 
+  const [showHistory, setShowHistory] = useState(false)
+  const [historyDays, setHistoryDays] = useState<DailyNutrition[]>(() => getNutritionHistory(),)
+  const [selectedHistoryDate, setSelectedHistoryDate] = useState<string | null>(null,)
+  const selectedHistoryDay = historyDays.find((day) => day.date === selectedHistoryDate,)
+
   const goals = getNutritionGoals()
   const consumed = calculateDailyNutrition(dailyNutrition)
   const progress = calculateNutritionProgress(consumed, goals)
@@ -131,7 +138,7 @@ function NutritionPage() {
     if (!name) return
 
     const newMeal: Meal = {
-      id: crypto.randomUUID(),
+      id: generateId(),
       name,
       time: newMealTime || undefined,
       foods: [],
@@ -219,6 +226,23 @@ function NutritionPage() {
 
   function formatMacro(value: number) {
     return `${value.toFixed(1).replace('.', ',')} g`
+  }
+
+  function openHistory() {
+    const history = getNutritionHistory()
+
+    setHistoryDays(history)
+    setSelectedHistoryDate(history[0]?.date ?? null)
+    setShowHistory(true)
+  }
+
+  function formatHistoryDate(date: string) {
+    return new Date(`${date}T12:00:00`).toLocaleDateString('pt-BR', {
+      weekday: 'long',
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+    })
   }
 
   return (
@@ -678,6 +702,211 @@ function NutritionPage() {
         >
           + Adicionar refeição
         </button>
+      </section>
+
+      <section className={styles.section}>
+        <button
+          type="button"
+          className={styles.historyToggle}
+          onClick={showHistory ? () => setShowHistory(false) : openHistory}
+        >
+          {showHistory ? 'Fechar histórico' : 'Consultar histórico'}
+        </button>
+
+        {showHistory && (
+          <div className={styles.historyContent}>
+            <SectionHeader title="Histórico alimentar" />
+
+            {historyDays.length === 0 ? (
+              <Card>
+                <div className={styles.emptyState}>
+                  <strong>Nenhum registro encontrado</strong>
+                  <p>
+                    As refeições confirmadas aparecerão aqui depois de
+                    registradas.
+                  </p>
+                </div>
+              </Card>
+            ) : (
+              <>
+                <div className={styles.historyDates}>
+                  {historyDays.map((day) => {
+                    const summary = calculateDailyNutrition(day)
+
+                    return (
+                      <button
+                        key={day.date}
+                        type="button"
+                        className={`${styles.historyDate} ${
+                          selectedHistoryDate === day.date
+                            ? styles.selectedHistoryDate
+                            : ''
+                        }`}
+                        onClick={() => setSelectedHistoryDate(day.date)}
+                      >
+                        <strong>
+                          {new Date(`${day.date}T12:00:00`).toLocaleDateString(
+                            'pt-BR',
+                            {
+                              day: '2-digit',
+                              month: 'short',
+                            },
+                          )}
+                        </strong>
+                        <span>
+                          {formatNumber(summary.calories)} kcal
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {selectedHistoryDay && (
+                  <div className={styles.historyDetails}>
+                    <div className={styles.historyDayHeader}>
+                      <div>
+                        <span className={styles.cardLabel}>
+                          CONSUMO REGISTRADO
+                        </span>
+                        <h3>
+                          {formatHistoryDate(selectedHistoryDay.date)}
+                        </h3>
+                      </div>
+
+                      <strong>
+                        {formatNumber(
+                          calculateDailyNutrition(selectedHistoryDay).calories,
+                        )}{' '}
+                        kcal
+                      </strong>
+                    </div>
+
+                    <div className={styles.historyMacros}>
+                      {[
+                        {
+                          name: 'Proteínas',
+                          value: calculateDailyNutrition(
+                            selectedHistoryDay,
+                          ).protein,
+                        },
+                        {
+                          name: 'Carboidratos',
+                          value: calculateDailyNutrition(
+                            selectedHistoryDay,
+                          ).carbohydrates,
+                        },
+                        {
+                          name: 'Gorduras',
+                          value: calculateDailyNutrition(
+                            selectedHistoryDay,
+                          ).fats,
+                        },
+                      ].map((macro) => (
+                        <div key={macro.name}>
+                          <span>{macro.name}</span>
+                          <strong>{formatMacro(macro.value)}</strong>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className={styles.mealList}>
+                      {selectedHistoryDay.meals.map((meal) => {
+                        const mealNutrition = meal.foods.reduce(
+                          (total, food) => {
+                            const nutrients = getFoodNutrients(food)
+
+                            return {
+                              calories: total.calories + nutrients.calories,
+                              protein: total.protein + nutrients.protein,
+                              carbohydrates:
+                                total.carbohydrates +
+                                nutrients.carbohydrates,
+                              fats: total.fats + nutrients.fats,
+                            }
+                          },
+                          {
+                            calories: 0,
+                            protein: 0,
+                            carbohydrates: 0,
+                            fats: 0,
+                          },
+                        )
+
+                        return (
+                          <Card key={meal.id}>
+                            <div className={styles.mealButton}>
+                              <div className={styles.mealInfo}>
+                                <strong>{meal.name}</strong>
+                                <span>
+                                  {meal.time || 'Sem horário'} ·{' '}
+                                  {meal.foods.length}{' '}
+                                  {meal.foods.length === 1
+                                    ? 'alimento'
+                                    : 'alimentos'}
+                                </span>
+                              </div>
+
+                              <div className={styles.mealSummary}>
+                                <strong>
+                                  {formatNumber(mealNutrition.calories)} kcal
+                                </strong>
+                                <span className={styles.mealMacros}>
+                                  P {formatDecimal(mealNutrition.protein)} g
+                                  {' · '}
+                                  C {formatDecimal(
+                                    mealNutrition.carbohydrates,
+                                  )} g
+                                  {' · '}
+                                  G {formatDecimal(mealNutrition.fats)} g
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className={styles.foodList}>
+                              {meal.foods.map((food) => (
+                                <div
+                                  className={styles.mealFoodInfo}
+                                  key={food.id}
+                                >
+                                  <strong>{food.foodName}</strong>
+                                  <span>
+                                    {formatDecimal(food.quantity)}{' '}
+                                    {food.referenceUnit}
+                                    {' · '}
+                                    {formatNumber(getFoodCalories(food))} kcal
+                                  </span>
+                                  <small>
+                                    P{' '}
+                                    {formatDecimal(
+                                      getFoodNutrients(food).protein,
+                                    )}{' '}
+                                    g
+                                    {' · '}
+                                    C{' '}
+                                    {formatDecimal(
+                                      getFoodNutrients(food).carbohydrates,
+                                    )}{' '}
+                                    g
+                                    {' · '}
+                                    G{' '}
+                                    {formatDecimal(
+                                      getFoodNutrients(food).fats,
+                                    )}{' '}
+                                    g
+                                  </small>
+                                </div>
+                              ))}
+                            </div>
+                          </Card>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </section>
     </div>
   )

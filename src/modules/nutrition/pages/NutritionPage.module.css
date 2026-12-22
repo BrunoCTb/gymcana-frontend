@@ -642,6 +642,127 @@
   color: var(--color-primary);
 }
 
+/* Histórico alimentar */
+
+.historyToggle {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.historyToggle:hover {
+  border-color: var(--color-primary);
+  background: var(--color-surface-elevated);
+}
+
+.historyContent {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.historyDates {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.historyDate {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 90px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.historyDate strong {
+  font-size: 13px;
+}
+
+.historyDate span {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.selectedHistoryDate {
+  border-color: var(--color-primary);
+  background: color-mix(
+    in srgb,
+    var(--color-primary) 12%,
+    var(--color-surface)
+  );
+}
+
+.selectedHistoryDate strong,
+.selectedHistoryDate span {
+  color: var(--color-primary);
+}
+
+.historyDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.historyDayHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.historyDayHeader h3 {
+  margin: 7px 0 0;
+  font-size: 15px;
+  text-transform: capitalize;
+}
+
+.historyDayHeader > strong {
+  flex-shrink: 0;
+  font-size: 18px;
+}
+
+.historyMacros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.historyMacros > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.historyMacros span {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.historyMacros strong {
+  font-size: 14px;
+}
+
+
 @media (max-width: 500px) {
   .page {
     gap: 26px;
@@ -694,5 +815,19 @@
 
   .mealMacros {
     font-size: 10px;
+  }
+
+    .historyDayHeader {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .historyMacros {
+    gap: 6px;
+    padding: 12px 8px;
+  }
+
+  .historyMacros strong {
+    font-size: 12px;
   }
 }
