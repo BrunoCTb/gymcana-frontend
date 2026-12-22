@@ -238,10 +238,11 @@ export function getDailyNutrition(date: string): DailyNutrition {
   )
 
   const existingDay = days.find((day) => day.date === date)
+  const today = getLocalDate()
 
-  // Histórico não deve ser alterado.
-  if (existingDay && date < getLocalDate()) {
-    return existingDay
+  // Dias anteriores são somente leitura.
+  if (date < today) {
+    return existingDay ?? { date, meals: [] }
   }
 
   const templates = getMealTemplates()
@@ -276,6 +277,9 @@ export function getNutritionHistory(): DailyNutrition[] {
 }
 
 export function saveDailyNutrition(updatedDay: DailyNutrition) {
+  // Impede alterações em registros de dias anteriores.
+  if (updatedDay.date < getLocalDate()) return
+
   const days: DailyNutrition[] = JSON.parse(
     localStorage.getItem(DAILY_KEY) ?? '[]',
   )
@@ -396,8 +400,8 @@ function synchronizeDay(
 
     // O modelo foi excluído.
     if (!template) {
-      // Uma refeição personalizada deixa de depender do modelo.
-      return meal.customized
+      // Preserva refeições personalizadas ou que já possuem alimentos.
+      return meal.customized || meal.foods.length > 0
         ? [{ ...meal, templateId: undefined }]
         : []
     }
