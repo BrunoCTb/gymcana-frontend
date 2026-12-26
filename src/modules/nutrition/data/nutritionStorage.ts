@@ -34,6 +34,14 @@ export function generateId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`
 }
 
+function cloneTemplateFoods(foods: MealFood[] = []): MealFood[] {
+  return foods.map((food) => ({
+    ...food,
+    id: generateId(),
+    nutrients: { ...food.nutrients },
+  }))
+}
+
 // modelos de refeições
 export function getMealTemplates(): MealTemplate[] {
   const saved = localStorage.getItem(MEAL_TEMPLATES_KEY)
@@ -326,9 +334,11 @@ export function updateMeal(date: string, updatedMeal: Meal) {
       meal.name !== updatedMeal.name ||
       meal.time !== updatedMeal.time
 
+    const changedFoods = meal.foods !== updatedMeal.foods
+
     return {
       ...updatedMeal,
-      customized: meal.customized || changedNameOrTime,
+      customized: meal.customized || changedNameOrTime || changedFoods,
     }
   })
 
@@ -413,9 +423,15 @@ function synchronizeDay(
 
     // Atualiza nome e horário sem perder os alimentos registrados.
     return [{
-      ...meal,
-      name: template.name,
-      time: template.time,
+        ...meal,
+        name: template.name,
+        time: template.time,
+        foods:
+          day.date > getLocalDate() &&
+          meal.status === 'draft' &&
+          !meal.customized
+            ? cloneTemplateFoods(template.foods)
+            : meal.foods,
     }]
   })
 
@@ -443,8 +459,8 @@ function synchronizeDay(
       templateId: template.id,
       name: template.name,
       time: template.time,
-      foods: [],
       status: 'draft',
+      foods: cloneTemplateFoods(template.foods),
     }))
 
   return {

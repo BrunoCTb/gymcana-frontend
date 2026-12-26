@@ -68,6 +68,7 @@ export type MealTemplate = {
   id: string
   name: string
   time?: string
+  foods?: MealFood[]
 }
 
 export type Meal = {
