@@ -23,6 +23,7 @@ import type {
 import {
   calculateDailyNutrition,
   calculateNutritionProgress,
+  calculatePlannedDailyNutrition,
 } from '../data/nutritionCalculations'
 import styles from './NutritionPage.module.css'
 
@@ -106,8 +107,11 @@ function NutritionPage() {
 
   const goals = getNutritionGoals()
   const consumed = calculateDailyNutrition(dailyNutrition)
+  const planned = calculatePlannedDailyNutrition(dailyNutrition)
   const progress = calculateNutritionProgress(consumed, goals)
   const weekDays = getUpcomingDays()
+
+const isFutureDate = selectedDate > getLocalDate(new Date())
 
   const filteredFoods = foods.filter((food) => {
     const term = foodSearch.trim().toLowerCase()
@@ -294,6 +298,23 @@ function NutritionPage() {
               : `${formatNumber(Math.abs(progress.remaining.calories))} kcal acima da meta`}
           </span>
 
+          <div className={styles.plannedSummary}>
+            <div className={styles.plannedHeader}>
+              <span>PREVISTO NO DIA</span>
+              <strong>{formatNumber(planned.calories)} kcal</strong>
+            </div>
+
+            <span className={styles.plannedDescription}>
+              Aqui você verá a previsão antes de confirmar (inclui refeições em montagem com alimentos).
+            </span>
+
+            <div className={styles.plannedMacros}>
+              <span>Proteínas: {formatMacro(planned.protein)}</span>
+              <span>Carboidratos: {formatMacro(planned.carbohydrates)}</span>
+              <span>Gorduras: {formatMacro(planned.fats)}</span>
+            </div>
+          </div>
+
           <div className={styles.macros}>
             {[
               {
@@ -433,7 +454,11 @@ function NutritionPage() {
                             : styles.draftStatus
                         }
                       >
-                        {isConfirmed ? 'Consumo confirmado' : 'Em montagem'}
+                        {isConfirmed
+                          ? 'Consumo confirmado'
+                          : isFutureDate
+                            ? 'Prévia planejada'
+                            : 'Em montagem'}
                       </span>
                     </div>
 
@@ -441,11 +466,11 @@ function NutritionPage() {
                     <div className={styles.mealSummary}>
                       <strong>{formatNumber(mealNutrition.calories)} kcal</strong>
                       <span className={styles.mealMacros}>
-                        P {formatDecimal(mealNutrition.protein)} g
+                        Prot. {formatDecimal(mealNutrition.protein)} g
                         {' · '}
-                        C {formatDecimal(mealNutrition.carbohydrates)} g
+                        Carb. {formatDecimal(mealNutrition.carbohydrates)} g
                         {' · '}
-                        G {formatDecimal(mealNutrition.fats)} g
+                        Gord. {formatDecimal(mealNutrition.fats)} g
                       </span>
                     </div>
 
@@ -467,11 +492,11 @@ function NutritionPage() {
                                 {formatNumber(calories)} kcal
                               </span>
                               <small>
-                                P {formatDecimal(food.nutrients.protein * food.quantity / food.referenceAmount)} g
+                                Prot. {formatDecimal(food.nutrients.protein * food.quantity / food.referenceAmount)} g
                                 {' · '}
-                                C {formatDecimal(food.nutrients.carbohydrates * food.quantity / food.referenceAmount)} g
+                                Carb. {formatDecimal(food.nutrients.carbohydrates * food.quantity / food.referenceAmount)} g
                                 {' · '}
-                                G {formatDecimal(food.nutrients.fats * food.quantity / food.referenceAmount)} g
+                                Gord. {formatDecimal(food.nutrients.fats * food.quantity / food.referenceAmount)} g
                               </small>
                             </div>
 
@@ -641,7 +666,7 @@ function NutritionPage() {
                           </button>
                         )
                       )}
-                      {!isConfirmed ? (
+                      {!isConfirmed && !isFutureDate ? (
                         <div className={styles.mealActions}>
                           <button
                             type="button"
@@ -655,7 +680,13 @@ function NutritionPage() {
                             Os alimentos só entram no consumo após a confirmação.
                           </span>
                         </div>
-                      ) : isCorrecting ? (
+                      ) : !isConfirmed && isFutureDate ? (
+                            <div className={styles.mealActions}>
+                              <span>
+                                Esta é uma prévia. A confirmação estará disponível na data da refeição.
+                              </span>
+                            </div>
+                          ) : isCorrecting ? (
                         <div className={styles.mealActions}>
                           <button
                             type="button"

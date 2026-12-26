@@ -72,32 +72,46 @@ export function calculateMealNutrition(
 }
 
 // Soma apenas as refeições confirmadas do dia
+
+function calculateMealsNutrition(meals: Meal[]): NutritionSummary {
+  return meals.reduce(
+    (total, meal) => {
+      const nutrients = calculateMealNutrition(meal)
+
+      return {
+        calories: total.calories + nutrients.calories,
+        protein: total.protein + nutrients.protein,
+        carbohydrates: total.carbohydrates + nutrients.carbohydrates,
+        fats: total.fats + nutrients.fats,
+        fiber: (total.fiber ?? 0) + (nutrients.fiber ?? 0),
+      }
+    },
+    {
+      calories: 0,
+      protein: 0,
+      carbohydrates: 0,
+      fats: 0,
+      fiber: 0,
+    },
+  )
+}
+
+// Soma apenas as refeições confirmadas.
 export function calculateDailyNutrition(
   day: DailyNutrition,
 ): NutritionSummary {
-  return day.meals
-    .filter((meal) => meal.status !== 'draft')
-    .reduce(
-      (total, meal) => {
-        const nutrients = calculateMealNutrition(meal)
-
-        return {
-          calories: total.calories + nutrients.calories,
-          protein: total.protein + nutrients.protein,
-          carbohydrates: total.carbohydrates + nutrients.carbohydrates,
-          fats: total.fats + nutrients.fats,
-          fiber: (total.fiber ?? 0) + (nutrients.fiber ?? 0),
-        }
-      },
-      {
-        calories: 0,
-        protein: 0,
-        carbohydrates: 0,
-        fats: 0,
-        fiber: 0,
-      },
-    )
+  return calculateMealsNutrition(
+    day.meals.filter((meal) => meal.status !== 'draft'),
+  )
 }
+
+// Soma todas as refeições, incluindo as que ainda estão em montagem.
+export function calculatePlannedDailyNutrition(
+  day: DailyNutrition,
+): NutritionSummary {
+  return calculateMealsNutrition(day.meals)
+}
+
 
 // Calcula quanto falta para atingir cada meta
 export function calculateNutritionProgress(

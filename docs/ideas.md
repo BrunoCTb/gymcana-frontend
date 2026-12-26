@@ -81,7 +81,6 @@
 
 ---
 
-
 ## 6. Meta vigente e horário de consumo no histórico de dieta
 
 **Status:** Ideia / Planejamento  
@@ -98,3 +97,19 @@ Exibir no histórico de dieta a meta calórica e de macros que estava ativa naqu
 **Possível expansão:**  
 Resumo semanal/mensal mostrando a taxa de aderência (quantos dias bateram a meta de calorias e proteína dentro da faixa definida).
 
+---
+
+## 7. Reestruturação do histórico de dieta
+
+**Status:** Ideia / Planejamento  
+
+**Objetivo:**  
+Reorganizar a visualização do histórico de dieta para facilitar a leitura dos registros, avaliando na implementação se faz mais sentido ajustar o layout atual ou criar uma página dedicada.  
+
+**Critérios:**
+- Revisar o layout e a hierarquia visual do histórico atual.
+- Definir entre evoluir a tela existente ou separar o histórico em uma página própria.
+- Prever espaço para os comparativos de meta e horários de consumo (Ideia 6).
+
+**Possível expansão:**  
+Filtros por período ou visualização resumida por semana/mês conforme a estrutura escolhida.
